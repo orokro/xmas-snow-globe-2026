@@ -44,6 +44,23 @@ const cats2025 = [
 	{ name: 'Trash 2', icon: '2025/12_trash2.png', object: 'MailKitteh' }
 ];
 
+// 2026 cats. `object` is the Blender name in snow_globe_scene_2026.glb
+// (the 2026 .blend reused the old names), `name` is what players see.
+// Icons are placeholders (mystery icon) until real 2026 icons are added.
+const cats2026 = [
+	{ name: 'Cookie', icon: '2026/01_cookie.png', object: 'Cookie' },
+	{ name: 'Stairs', icon: '2026/02_stairs.png', object: 'WindowKitteh' },
+	{ name: 'Trash', icon: '2026/03_trash.png', object: 'ChimneyKitteh' },
+	{ name: 'Bike', icon: '2026/04_bike.png', object: 'MailKitteh' },
+	{ name: 'Back Door', icon: '2026/05_back_door.png', object: 'FrontDoorKitteh' },
+	{ name: 'Aircon', icon: '2026/06_aircon.png', object: 'TruckKitteh' },
+	{ name: 'Pole', icon: '2026/07_pole.png', object: 'TrashKitteh' },
+	{ name: 'Sparky', icon: '2026/08_sparky.png', object: 'LadderKitteh' },
+	{ name: 'Sign', icon: '2026/09_sign.png', object: 'TopTreeKitteh' },
+	{ name: 'Awning', icon: '2026/10_awning.png', object: 'FrontKitteh' },
+	{ name: 'Attic', icon: '2026/11_attic.png', object: 'FenceKitteh' },
+];
+
 export const levels = {
 	'2024': {
 		year: '2024',
@@ -216,6 +233,72 @@ export const levels = {
 		cats: cats2025, // Same cats, but they need to exist in the new GLB!
 		quotes: [
 			// ... ADD YOUR NEW 2025 QUOTES HERE ...
+			{
+				from: 'Orokro',
+				text: 'Did you PAY for all that Taco Bell though?',
+				force_first: true, },
+			{
+				from: 'Orokro',
+				text: 'Let me teach you about the Earth tradition of The mistletoe',
+			},
+			{
+				from: 'Fiend',
+				text: 'Merry Chrimbo space critter! Thanks for making a community of awesome people and giving us laughs. Everyday is Christmas with you around!',
+			},
+			{
+				from: 'Pan',
+				text: 'No matter how hard your life is, stay alive.',
+			},
+			{
+				from: 'Baku',
+				text: 'SPAAAAAAACCCCCCEEEEE',
+			},
+			{
+				from: 'Loto',
+				text: 'Big Bodacious Bonkers',
+			},
+			{
+				from: 'Loto',
+				text: 'IBARK BARK BARK BARK BARK 🧎‍♀️',
+			},
+			{
+				from: 'Alba',
+				text: 'Results unclear, pull again later.',
+			},
+			{
+				from: 'Araziel',
+				text: 'Ant Queen sends her regards and hopes you\'ll go become her toy soon ♥'
+			},
+			{
+				from: 'Araziel',
+				text: 'I hope my favorite nighttime host has an 👍Umazing! holiday season and 2026. 💜gs',
+			},
+			{
+				from: 'Q',
+				text: 'Feliz Navidad Reli~! You\'re an everlasting sunshine in this community and im so happy i can call you a friend. I can\'t wait to see how much further you go and what new things await next year~! <3',
+			},
+			{
+				from: 'Mar',
+				text: 'Merry Christmas! Wishing y\'all happy holidays and looking forward to all the fun we\'ll have in 2026! ☆*:;;;:*Ｍｅｒｒｙヽ(*ﾟ∀ﾟ)人(ﾟ∀ﾟ*)ﾉＸ’ｍａｓ*:;;;:*☆',
+			},
+		]
+	},
+
+	'2026': {
+		year: '2026',
+		model: 'snow_globe_scene_2026.glb',
+		pullMusic: 'zbot_gatcha_2025.mp3', // same pull music as 2025
+		bgmMusic: 'zbot_theme_2025.mp3',
+		background: {
+			gradient: 'linear-gradient(180deg, #FFD8BE 0%, #E8866A 100%)', // Peach
+			image: 'reli_xmas_bg_pattern.png',
+			color: '#FFB894'
+		},
+		pullCount: 10, // same camera sweep routine as 2025
+		cats: cats2026,
+		quotes: [
+			// TEMP: copied from 2025 until the 2026 quotes arrive.
+			// Replace these with the 2026 quotes; this is a separate copy, so 2025 is unaffected.
 			{
 				from: 'Orokro',
 				text: 'Did you PAY for all that Taco Bell though?',

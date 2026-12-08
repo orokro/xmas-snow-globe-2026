@@ -33,7 +33,13 @@ const props = defineProps({
 
 // Calculate the background style based on the target year
 const themeStyle = computed(() => {
-	if (props.targetYear === '2025') {
+	if (props.targetYear === '2026') {
+		// Peach Gradient for 2026
+		return {
+			background: 'radial-gradient(circle, #FFD8BE 0%, #E8866A 100%)',
+			boxShadow: '0 0 50px #FFB894'
+		};
+	} else if (props.targetYear === '2025') {
 		// Warm Orange/Red Gradient for 2025
 		return {
 			background: 'radial-gradient(circle, rgb(184, 236, 63) 0%,rgb(8, 56, 22) 100%)',
@@ -85,14 +91,14 @@ const themeStyle = computed(() => {
 		}
 	}
 
-	// === LEFT ARROW STATE (Go to 2024) ===
+	// === LEFT ARROW STATE (Go to an earlier year) ===
 	&.goLeft .transitionShape {
 		left: 20px;
 		// Triangle pointing Left
 		clip-path: polygon(100% 0, 0 50%, 100% 100%);
 	}
 
-	// === RIGHT ARROW STATE (Go to 2025) ===
+	// === RIGHT ARROW STATE (Go to a later year) ===
 	&.goRight .transitionShape {
 		right: 20px;
 		// Triangle pointing Right

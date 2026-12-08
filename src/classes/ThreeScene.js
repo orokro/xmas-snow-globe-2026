@@ -335,11 +335,14 @@ export default class ThreeScene {
 		globeGlassMaterial.roughness = 0.0;
 		globeGlassMaterial.needsUpdate = true;
 
-		// get the windshield material
-		const windshieldMaterial = this.$('#WindShield').material;
-		windshieldMaterial.roughness = 0.0;
-		windshieldMaterial.envMapIntensity = 1.0;
-		windshieldMaterial.opacity = 0.5;
+		// get the windshield material (only some years have one, e.g. the 2025 UFO)
+		const windshield = this.$('#WindShield');
+		if (windshield) {
+			const windshieldMaterial = windshield.material;
+			windshieldMaterial.roughness = 0.0;
+			windshieldMaterial.envMapIntensity = 1.0;
+			windshieldMaterial.opacity = 0.5;
+		}
 
 		this.render();
 	}

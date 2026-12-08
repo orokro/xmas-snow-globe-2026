@@ -4,9 +4,9 @@
 		<div v-show="shouldShowUI">
 
 			<div
-				v-if="gameState.currentLevelKey?.value == '2025'"
+				v-if="prevYear"
 				class="navArrow left"
-				@click="handleSwitch('2024')"
+				@click="handleSwitch(prevYear)"
 			>
 				<svg viewBox="0 0 100 100" class="arrowIcon">
 					<path d="M 25 20 L 85 50 L 25 80 Z"
@@ -16,13 +16,13 @@
 						  fill="white" stroke="black" stroke-width="6" stroke-linejoin="round" />
 				</svg>
 
-				<span>2024</span>
+				<span>{{ prevYear }}</span>
 			</div>
 
 			<div
-				v-if="gameState.currentLevelKey?.value == '2024'"
+				v-if="nextYear"
 				class="navArrow right"
-				@click="handleSwitch('2025')"
+				@click="handleSwitch(nextYear)"
 			>
 				<svg viewBox="0 0 100 100" class="arrowIcon">
 					<path d="M 25 20 L 85 50 L 25 80 Z"
@@ -32,7 +32,7 @@
 						  fill="white" stroke="black" stroke-width="6" stroke-linejoin="round" />
 				</svg>
 
-				<span>2025</span>
+				<span>{{ nextYear }}</span>
 			</div>
 
 			<CatsMenu
@@ -69,7 +69,7 @@
 		<LevelTransition
 			v-if="shouldShowTransition"
 			:active="gameState.isTransitioning?.value || false"
-			:direction="transitionTarget == '2024' ? 'left' : 'right'"
+			:direction="transitionDirection"
 			:targetYear="transitionTarget"
 		/>
 
@@ -92,6 +92,7 @@ import LevelTransition from './LevelTransition.vue';
 
 // app
 import { Game } from '../classes/Game';
+import { levels } from '../classes/Data';
 
 const props = defineProps({
 	scene: Object,
@@ -100,8 +101,26 @@ const props = defineProps({
 
 // === STATE ===
 const transitionTarget = ref('');
+const transitionDirection = ref('right');
+
+// all years in order, so the arrows step one year back / forward
+const sortedYears = Object.keys(levels).sort();
 
 // === COMPUTED ===
+
+const currentYearIndex = computed(() => {
+	return sortedYears.indexOf(props.gameState?.currentLevelKey?.value);
+});
+
+const prevYear = computed(() => {
+	const i = currentYearIndex.value;
+	return i > 0 ? sortedYears[i - 1] : null;
+});
+
+const nextYear = computed(() => {
+	const i = currentYearIndex.value;
+	return (i >= 0 && i < sortedYears.length - 1) ? sortedYears[i + 1] : null;
+});
 
 const shouldShowUI = computed(() => {
 	if (!props.gameState) return false;
@@ -118,6 +137,7 @@ const shouldShowTransition = computed(() => {
 // === METHODS ===
 
 function handleSwitch(year) {
+	transitionDirection.value = year < props.gameState.currentLevelKey.value ? 'left' : 'right';
 	transitionTarget.value = year;
 	props.gameState.switchLevel(year);
 }

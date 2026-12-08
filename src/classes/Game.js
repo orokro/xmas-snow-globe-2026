@@ -95,8 +95,8 @@ export class Game {
 		const urlParams = new URLSearchParams(window.location.search);
 		const requestedYear = urlParams.get('year');
 
-		// 2. Default to '2025'
-		let initialYear = '2025';
+		// 2. Default to '2026'
+		let initialYear = '2026';
 
 		// 3. If requested year exists in our data, use it
 		if (requestedYear && levels[requestedYear]) {
