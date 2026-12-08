@@ -281,6 +281,46 @@ export const levels = {
 				from: 'Mar',
 				text: 'Merry Christmas! Wishing y\'all happy holidays and looking forward to all the fun we\'ll have in 2026! ☆*:;;;:*Ｍｅｒｒｙヽ(*ﾟ∀ﾟ)人(ﾟ∀ﾟ*)ﾉＸ’ｍａｓ*:;;;:*☆',
 			},
+			{
+				from: 'ayoubmd18',
+				text: 'the silliest alien shall takeover the world this crimmas!!!',
+			},
+			{
+				from: 'andrew688k',
+				text: '"AW SHART"',
+			},
+			{
+				from: 'andrew688k',
+				text: '"Don\'t worry kitten, daddy will get your stuffy kitten"',
+			},
+			{
+				from: 'Allen\'s alien lawyer',
+				text: 'Allen is currently seeking legal counsel about the work injury in his lower back...',
+			},
+			{
+				from: 'Peewee',
+				text: 'where are my balls mother',
+			},
+			{
+				from: 'andrew688k',
+				text: '"I\'m sorry I\'ll go to bed right now!"- Reli (Hour 2 of a 5 Hour stream)',
+			},
+			{
+				from: 'n/a',
+				text: '"Is it Ball shaver or balls haver?"',
+			},
+			{
+				from: 'Anonymous Cow',
+				text: '"IM NOT A COW FUCKER"',
+			},
+			{
+				from: 'ballshaver',
+				text: 'merry chrimbus! may you guys\' christmas toxic mpreg yaoi be juicy and your taco bell bags heavy! ',
+			},
+			{
+				from: 'Orokro',
+				text: 'Steam Key for Shashingo: EG2LT-T7L32-4DI2I\n',
+			},
 		]
 	},
 
@@ -346,6 +386,46 @@ export const levels = {
 			{
 				from: 'Mar',
 				text: 'Merry Christmas! Wishing y\'all happy holidays and looking forward to all the fun we\'ll have in 2026! ☆*:;;;:*Ｍｅｒｒｙヽ(*ﾟ∀ﾟ)人(ﾟ∀ﾟ*)ﾉＸ’ｍａｓ*:;;;:*☆',
+			},
+			{
+				from: 'ayoubmd18',
+				text: 'the silliest alien shall takeover the world this crimmas!!!',
+			},
+			{
+				from: 'andrew688k',
+				text: '"AW SHART"',
+			},
+			{
+				from: 'andrew688k',
+				text: '"Don\'t worry kitten, daddy will get your stuffy kitten"',
+			},
+			{
+				from: 'Allen\'s alien lawyer',
+				text: 'Allen is currently seeking legal counsel about the work injury in his lower back...',
+			},
+			{
+				from: 'Peewee',
+				text: 'where are my balls mother',
+			},
+			{
+				from: 'andrew688k',
+				text: '"I\'m sorry I\'ll go to bed right now!"- Reli (Hour 2 of a 5 Hour stream)',
+			},
+			{
+				from: 'n/a',
+				text: '"Is it Ball shaver or balls haver?"',
+			},
+			{
+				from: 'Anonymous Cow',
+				text: '"IM NOT A COW FUCKER"',
+			},
+			{
+				from: 'ballshaver',
+				text: 'merry chrimbus! may you guys\' christmas toxic mpreg yaoi be juicy and your taco bell bags heavy! ',
+			},
+			{
+				from: 'Orokro',
+				text: 'Steam Key for Shashingo: EG2LT-T7L32-4DI2I\n',
 			},
 		]
 	}
