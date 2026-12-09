@@ -46,19 +46,18 @@ const cats2025 = [
 
 // 2026 cats. `object` is the Blender name in snow_globe_scene_2026.glb
 // (the 2026 .blend reused the old names), `name` is what players see.
-// Icons are placeholders (mystery icon) until real 2026 icons are added.
 const cats2026 = [
-	{ name: 'Cookie', icon: '2026/01_cookie.png', object: 'Cookie' },
-	{ name: 'Stairs', icon: '2026/02_stairs.png', object: 'WindowKitteh' },
-	{ name: 'Trash', icon: '2026/03_trash.png', object: 'ChimneyKitteh' },
-	{ name: 'Bike', icon: '2026/04_bike.png', object: 'MailKitteh' },
-	{ name: 'Back Door', icon: '2026/05_back_door.png', object: 'FrontDoorKitteh' },
-	{ name: 'Aircon', icon: '2026/06_aircon.png', object: 'TruckKitteh' },
-	{ name: 'Pole', icon: '2026/07_pole.png', object: 'TrashKitteh' },
-	{ name: 'Sparky', icon: '2026/08_sparky.png', object: 'LadderKitteh' },
-	{ name: 'Sign', icon: '2026/09_sign.png', object: 'TopTreeKitteh' },
-	{ name: 'Awning', icon: '2026/10_awning.png', object: 'FrontKitteh' },
-	{ name: 'Attic', icon: '2026/11_attic.png', object: 'FenceKitteh' },
+	{ name: 'Cookie Cat', icon: '2026/01_cookie.png', object: 'Cookie' },
+	{ name: 'Understairs Cat', icon: '2026/02_understairs.png', object: 'WindowKitteh' },
+	{ name: 'Trash Kitty', icon: '2026/03_trash.png', object: 'ChimneyKitteh' },
+	{ name: 'Scooter Kitty', icon: '2026/04_scooter.png', object: 'MailKitteh' },
+	{ name: 'Rear Door Kitty', icon: '2026/05_rear_door.png', object: 'FrontDoorKitteh' },
+	{ name: 'AC Cat', icon: '2026/06_ac.png', object: 'TruckKitteh' },
+	{ name: 'Crate Cat', icon: '2026/07_crate.png', object: 'TrashKitteh' },
+	{ name: 'Telephone Pole Cat', icon: '2026/08_telephone_pole.png', object: 'LadderKitteh' },
+	{ name: 'Sign Kitty', icon: '2026/09_sign.png', object: 'TopTreeKitteh' },
+	{ name: 'Awning Cat', icon: '2026/10_awning.png', object: 'FrontKitteh' },
+	{ name: 'Attic Cat', icon: '2026/11_attic.png', object: 'FenceKitteh' },
 ];
 
 export const levels = {

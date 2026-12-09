@@ -383,7 +383,9 @@ export class Game {
 				this.gatchaPulls.value = unseenQuotes.length;
 		}
 
-		this.toastManager.showToastMsg(`You found ${foundCat.name} Kitteh!`, `+${pullsToAdd} Gatcha Pulls!`);
+		// don't double up when the display name already ends in Cat/Kitty/Kitteh (e.g. 2026 names)
+		const catLabel = /(cat|kitty|kitteh|kitten)$/i.test(foundCat.name) ? foundCat.name : `${foundCat.name} Kitteh`;
+		this.toastManager.showToastMsg(`You found ${catLabel}!`, `+${pullsToAdd} Gatcha Pulls!`);
 
 		if (this.allGatchaQuotesFound.value) {
 			this.gatchaPulls.value = 0;
