@@ -344,7 +344,37 @@ export default class ThreeScene {
 			windshieldMaterial.opacity = 0.5;
 		}
 
+		// cardboard standees (only some years have them, e.g. 2026)
+		this.applyStandeeTweaks();
+
 		this.render();
+	}
+
+
+	/**
+	 * Makes the standees (alpha-cutout PNGs on planes, material "Standees") render as clean cutouts.
+	 *
+	 * Blender exports them as alphaMode BLEND, which puts them in the transparent pass with
+	 * depthWrite off, so they fight with the (also transparent) globe glass and show soft fringes.
+	 * Instead we treat them as opaque + alphaTest: pixels below the threshold are discarded, the
+	 * rest write depth like any solid object, and the glass then blends over them correctly.
+	 * Does nothing for models without a "Standees" material.
+	 */
+	applyStandeeTweaks(){
+
+		this.gltfScene.scene.traverse(obj => {
+			if (!obj.isMesh || !obj.material || obj.material.name !== 'Standees') return;
+
+			const mat = obj.material;
+			mat.transparent = false;		// draw in the opaque pass, before the glass
+			mat.alphaTest = 0.5;			// hard cutout, no semi-transparent border
+			mat.depthWrite = true;
+			mat.depthTest = true;
+			mat.side = THREE.DoubleSide;
+			mat.metalness = 0.0;			// printed cardboard: matte, no shiny env reflections
+			mat.roughness = 1.0;
+			mat.needsUpdate = true;
+		});
 	}
 
 

@@ -326,14 +326,14 @@ export const levels = {
 	'2026': {
 		year: '2026',
 		model: 'snow_globe_scene_2026.glb',
-		pullMusic: 'zbot_gatcha_2025.mp3', // same pull music as 2025
-		bgmMusic: 'zbot_theme_2025.mp3',
+		pullMusic: 'zbot_gatcha_2026.mp3', // Zbot's 2026 gacha theme (trailing silence trimmed)
+		bgmMusic: 'zbot_theme_2026.mp3', // Zbot's 2026 main theme
 		background: {
 			gradient: 'linear-gradient(180deg, #FFD8BE 0%, #E8866A 100%)', // Peach
 			image: 'reli_xmas_bg_pattern.png',
 			color: '#FFB894'
 		},
-		pullCount: 10, // same camera sweep routine as 2025
+		pullCount: 10, // 2026 pull theme follows the same beat map as 2025's, so 10 sweeps still land the reveal on the final hit
 		cats: cats2026,
 		quotes: [
 			// TEMP: copied from 2025 until the 2026 quotes arrive.
