@@ -42,9 +42,13 @@ export const PULL_PAN_DEFAULTS = Object.freeze({
 	rollJitter: 7,
 
 	// when the rumble starts, as a fraction of mode 2 (i.e. of the way to the capsule appearing)
-	rumbleStart: 0.75,
+	rumbleStart: 0.63,
 
-	// max rumble intensity (1 = default strength)
+	// when the rumble ends, in seconds relative to the ding (negative = before it).
+	// The rumble ramps 0 -> max -> 0 between start and end, so it keeps going while the capsule comes out.
+	rumbleEnd: -0.1,
+
+	// peak rumble intensity, reached half way between start and end (1 = default strength)
 	rumbleIntensity: 1,
 
 	// the song time (s) of the 'ding' the capsule opening should land on.

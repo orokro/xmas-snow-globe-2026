@@ -20,7 +20,8 @@
 
 		Mode 2 - the finale. One more pan, from wherever mode 1 ended, to the
 		         fixed front pose the capsule camera starts from. The camera
-		         rumbles toward the end, ramping up until the capsule appears.
+		         rumbles near the end: it ramps up, peaks around the capsule
+		         appearing, and dies back down by the ding.
 
 	Everything is in quaternions, so nothing flips or spins through the globe.
 
@@ -43,7 +44,7 @@
 import * as THREE from 'three';
 
 // app
-import { pullPanSettings, pullPanLastPlan, cameraBudget } from './PullPanSettings';
+import { pullPanSettings, pullPanLastPlan, cameraBudget, PULL_TIMING } from './PullPanSettings';
 
 // how many samples we use to measure a pan's path length
 const PATH_SAMPLES = 48;
@@ -89,8 +90,11 @@ class PullPanAnimator {
 	 * @param {Number} opts.globeRadius - radius of the globe glass
 	 * @param {THREE.Vector3} opts.endPosition - where mode 2 ends (the capsule camera's starting position)
 	 * @param {THREE.Euler} opts.endRotation - the capsule camera's rotation (roll is replaced by our own)
+	 * @param {Object} opts.threeScene - the ThreeScene, whose render-time cameraShake hook we use for the rumble
 	 */
 	constructor(camera, targets, opts) {
+
+		this.threeScene = opts.threeScene;
 
 		// save our parameters
 		this.camera = camera;
@@ -600,12 +604,52 @@ class PullPanAnimator {
 		this.plan = this.makePlan();
 		this.animating = true;
 
-		// random phases so every rumble is a little different
-		this.rumblePhases = Array.from({ length: 6 }, () => Math.random() * Math.PI * 2);
-
 		this.startTime = performance.now();
 		this.applyTime(0);
 		this.animate();
+		this.startRumble();
+	}
+
+
+	/**
+	 * Sets up the rumble for this pull. It runs on the scene's render-time shake hook, so it keeps
+	 * going on the capsule camera after we hand over to it.
+	 *
+	 * Window: from rumbleStart of the way through mode 2, to rumbleEnd seconds from the ding
+	 * (the ding is when the capsule opens, capsuleOpenAt after our budget ends).
+	 * Intensity ramps 0 -> peak half way -> 0.
+	 */
+	startRumble() {
+
+		if (!this.threeScene) return;
+
+		const mode2 = this.plan.segments[this.plan.segments.length - 1];
+		const from = mode2.start + THREE.MathUtils.clamp(pullPanSettings.rumbleStart, 0, 1) * mode2.duration;
+		const to = this.plan.budget + PULL_TIMING.capsuleOpenAt + pullPanSettings.rumbleEnd;
+		this.plan.rumble = { from, to };
+		if (pullPanLastPlan.plan)
+			pullPanLastPlan.plan.rumble = { from, to };
+		if (to - from < 0.05) {
+			this.threeScene.cameraShake = null;
+			return;
+		}
+
+		// random phases so every rumble is a little different
+		const phases = Array.from({ length: 6 }, () => Math.random() * Math.PI * 2);
+		const startTime = this.startTime;
+
+		const shake = (cam) => {
+			const elapsed = (performance.now() - startTime) / 1000;
+			if (elapsed >= to) return false;
+			if (elapsed < from) return true;
+
+			// 0 -> 1 -> 0 over the window, smoothed at both ends and the peak
+			const x = (elapsed - from) / (to - from);
+			const env = THREE.MathUtils.smoothstep(Math.min(x, 1 - x) * 2, 0, 1);
+			this.applyRumble(cam, elapsed, env * pullPanSettings.rumbleIntensity, phases);
+			return true;
+		};
+		this.threeScene.cameraShake = shake;
 	}
 
 
@@ -642,30 +686,21 @@ class PullPanAnimator {
 
 		this.pathPosition(seg.a, seg.b, u, this.camera.position, seg.geometry);
 		this.pathOrientation(seg, u, this.camera.position, this.camera.quaternion);
-
-		// rumble in mode 2: starts at rumbleStart of the way to the capsule appearing, ramps up to the end
-		if (seg.mode === 2)
-			this.applyRumble(elapsed, t);
 	}
 
 
 	/**
-	 * Shakes the camera a bit, on top of its pose
+	 * Shakes a camera a bit, on top of its pose (the scene undoes it after rendering)
 	 *
+	 * @param {THREE.Camera} cam - the camera being rendered
 	 * @param {Number} elapsed - seconds since start (drives the shake)
-	 * @param {Number} t - progress through mode 2, 0-1
+	 * @param {Number} k - intensity right now
+	 * @param {Number[]} p - random phases
 	 */
-	applyRumble(elapsed, t) {
+	applyRumble(cam, elapsed, k, p) {
 
-		const startAt = THREE.MathUtils.clamp(pullPanSettings.rumbleStart, 0, 0.99);
-		if (t < startAt) return;
-
-		// ramp: slow at first, more violent toward the end
-		const ramp = ((t - startAt) / (1 - startAt)) ** 2;
-		const k = ramp * pullPanSettings.rumbleIntensity;
 		if (k <= 0) return;
 
-		const p = this.rumblePhases;
 		const wobble = (f1, f2, ph1, ph2) =>
 			0.6 * Math.sin(elapsed * Math.PI * 2 * f1 + ph1) + 0.4 * Math.sin(elapsed * Math.PI * 2 * f2 + ph2);
 
@@ -675,20 +710,20 @@ class PullPanAnimator {
 
 		_v1.set(wobble(13, 29, p[0], p[1]), wobble(17, 31, p[2], p[3]), 0)
 			.multiplyScalar(posAmp)
-			.applyQuaternion(this.camera.quaternion);
-		this.camera.position.add(_v1);
+			.applyQuaternion(cam.quaternion);
+		cam.position.add(_v1);
 
 		_euler.set(
 			wobble(11, 23, p[4], p[0]) * rotAmp,
 			wobble(14, 27, p[5], p[2]) * rotAmp,
 			wobble(9, 19, p[1], p[3]) * rotAmp * 0.5
 		);
-		this.camera.quaternion.multiply(_q1.setFromEuler(_euler));
+		cam.quaternion.multiply(_q1.setFromEuler(_euler));
 	}
 
 
 	/**
-	 * Lands exactly on the front pose (no rumble) and calls our callback
+	 * Lands exactly on the front pose and calls our callback (the rumble carries on by itself)
 	 */
 	finish() {
 		this.animating = false;
@@ -705,6 +740,8 @@ class PullPanAnimator {
 	 */
 	stop() {
 		this.animating = false;
+		if (this.threeScene)
+			this.threeScene.cameraShake = null;
 	}
 }
 

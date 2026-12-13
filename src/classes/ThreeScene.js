@@ -556,7 +556,26 @@ export default class ThreeScene {
 	 * It's called when we want to render the scene, but not animate it.
 	 */
 	render(){
-		this.renderer.render(this.scene, this.cameraToUse);
+
+		// optional camera shake (the 2026 pull rumble): applied just for this render, then undone,
+		// so it works on top of whatever else is moving the camera. The hook returns false when it's done.
+		const cam = this.cameraToUse;
+		let shaken = false;
+		if (this.cameraShake) {
+			this._shakeSavedPos = (this._shakeSavedPos || cam.position.clone()).copy(cam.position);
+			this._shakeSavedQuat = (this._shakeSavedQuat || cam.quaternion.clone()).copy(cam.quaternion);
+			if (this.cameraShake(cam) === false)
+				this.cameraShake = null;
+			else
+				shaken = true;
+		}
+
+		this.renderer.render(this.scene, cam);
+
+		if (shaken) {
+			cam.position.copy(this._shakeSavedPos);
+			cam.quaternion.copy(this._shakeSavedQuat);
+		}
 	}
 
 }

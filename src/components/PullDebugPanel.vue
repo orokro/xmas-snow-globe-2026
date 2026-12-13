@@ -68,6 +68,12 @@
 			</div>
 
 			<div class="row">
+				<label>Rumble ends</label>
+				<input type="range" min="-2" max="1" step="0.05" v-model.number="s.rumbleEnd" />
+				<span>{{ s.rumbleEnd >= 0 ? '+' : '' }}{{ s.rumbleEnd.toFixed(2) }}s vs ding</span>
+			</div>
+
+			<div class="row">
 				<label>Max rumble</label>
 				<input type="range" min="0" max="4" step="0.05" v-model.number="s.rumbleIntensity" />
 				<span>{{ s.rumbleIntensity.toFixed(2) }}×</span>
@@ -88,6 +94,7 @@
 			<div v-if="last.plan" class="plan">
 				<div><strong>Last pull</strong>: {{ last.plan.note }}</div>
 				<div>mode 1 {{ last.plan.mode1Speed.toFixed(2) }} u/s, mode 2 {{ last.plan.mode2Speed.toFixed(2) }} u/s</div>
+				<div v-if="last.plan.rumble">rumble {{ last.plan.rumble.from.toFixed(2) }}s → {{ last.plan.rumble.to.toFixed(2) }}s (capsule at {{ last.plan.budget.toFixed(2) }}s, ding at {{ (last.plan.budget + 0.8).toFixed(2) }}s)</div>
 				<table><tbody>
 					<tr><th>mode</th><th>start</th><th>dur</th><th>len</th><th>to</th></tr>
 					<tr v-for="(sg, i) in last.plan.segments" :key="i">

@@ -248,6 +248,7 @@ export class Game {
 					globeRadius,
 					endPosition: this.capsuleAnimator.getCameraStartPos(),
 					endRotation: this.scene.capsuleCamera.rotation,
+					threeScene: this.scene,
 				}
 			);
 		} else {
