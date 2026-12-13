@@ -4,8 +4,8 @@
 
 	Hidden debug panel for tuning the 2026 pull camera (PullPanAnimator.js).
 
-	It's hidden by default. Show it with ?pulldebug in the URL, or toggle it with the
-	backtick (`) key. It only appears on years that use the pan animation.
+	It's hidden by default. Show it with ?pulldebug in the URL, or (in dev only) toggle it
+	with the backtick (`) key. It only appears on years that use the pan animation.
 	Changes are saved to localStorage (see PullPanSettings.js) and apply on the next pull.
 -->
 <template>
@@ -35,6 +35,12 @@
 				<label>Camera speed</label>
 				<input type="range" min="0.5" max="15" step="0.1" v-model.number="s.cameraSpeed" />
 				<span>{{ s.cameraSpeed.toFixed(1) }} u/s</span>
+			</div>
+
+			<div class="row">
+				<label>Speed by distance</label>
+				<input type="range" min="0" max="1.5" step="0.05" v-model.number="s.distanceScaling" />
+				<span>{{ Math.round(s.distanceScaling * 100) }}%</span>
 			</div>
 
 			<div class="row" :class="{ dim: s.mode1Strategy !== 'speed' }">
@@ -154,8 +160,9 @@ const tableRange = computed(() => {
 	return `${(t[0].length / s.cameraSpeed).toFixed(2)}–${(t[t.length - 1].length / s.cameraSpeed).toFixed(2)}s`;
 });
 
+// the ` toggle only works in dev (npm run dev); shared builds need ?pulldebug
 function onKey(e) {
-	if (e.key === '`' && !e.repeat)
+	if (import.meta.env.DEV && e.key === '`' && !e.repeat)
 		visible.value = !visible.value;
 }
 onMounted(() => window.addEventListener('keydown', onKey));

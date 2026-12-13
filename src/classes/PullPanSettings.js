@@ -27,7 +27,11 @@ export const PULL_PAN_DEFAULTS = Object.freeze({
 	panCount: 2,
 
 	// camera travel speed in world units per second (mode 1 in 'speed' strategy, and mode 2's nominal speed)
-	cameraSpeed: 4.5,
+	cameraSpeed: 3.8,
+
+	// how much camera speed is scaled by distance from the globe (0 = plain world units,
+	// 1 = even on-screen speed: slower up close inside the glass, faster far out)
+	distanceScaling: 1,
 
 	// how far mode 2 may run faster/slower than cameraSpeed to land on time, as a fraction (0.3 = ±30%)
 	mode2Wiggle: 0.3,
@@ -46,7 +50,7 @@ export const PULL_PAN_DEFAULTS = Object.freeze({
 
 	// when the rumble ends, in seconds relative to the ding (negative = before it).
 	// The rumble ramps 0 -> max -> 0 between start and end, so it keeps going while the capsule comes out.
-	rumbleEnd: -0.1,
+	rumbleEnd: 0.2,
 
 	// peak rumble intensity, reached half way between start and end (1 = default strength)
 	rumbleIntensity: 1,

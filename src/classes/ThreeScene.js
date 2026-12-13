@@ -286,7 +286,8 @@ export default class ThreeScene {
 
 					// if it starts with a ., it's a class
 					else if(namePart.startsWith('.')){
-						const className = namePart.substring(1);
+						// strip Blender's duplicate suffix, so ".f_targ.002" still counts as ".f_targ"
+						const className = namePart.substring(1).replace(/\.\d{3}$/, '');
 						if(!this.sceneObjectsByClass.has(className)){
 							this.sceneObjectsByClass.set(className, []);
 						}

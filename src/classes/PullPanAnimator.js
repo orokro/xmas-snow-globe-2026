@@ -62,6 +62,7 @@ const TURN_COST = 0.5;
 // some scratch objects so we don't allocate every frame
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
 const _q1 = new THREE.Quaternion();
 const _q2 = new THREE.Quaternion();
 const _m1 = new THREE.Matrix4();
@@ -223,19 +224,67 @@ class PullPanAnimator {
 	pathLength(a, b) {
 
 		const g = this.makePanGeometry(a, b);
-		let length = 0;
-		this.pathPosition(a, b, 0, _v1, g);
-		for (let i = 1; i <= PATH_SAMPLES; i++) {
-			this.pathPosition(a, b, i / PATH_SAMPLES, _v2, g);
-			length += _v1.distanceTo(_v2);
-			_v1.copy(_v2);
-		}
+		const arc = this.arcTable(a, b, g);
+		const length = arc[PATH_SAMPLES];
 
 		// how much the camera turns, relative to its radial frame
 		const seg = this.makeSegment(this.baseNode(a), this.baseNode(b), 0, 1, 0, 0);
 		const turn = seg.relA.angleTo(seg.relMid) + seg.relMid.angleTo(seg.relB);
 
 		return length + turn * TURN_COST * this.globeRadius;
+	}
+
+
+	/**
+	 * How fast movement *looks* at a spot: the same world speed looks much faster up close
+	 * (inside the glass) than from far out (where mode 2 ends). Travel is weighted by
+	 * (2 globe radii / distance from the center) ^ distanceScaling, so with distanceScaling = 1
+	 * on-screen speed stays about the same near or far. 0 = plain world units.
+	 *
+	 * @param {THREE.Vector3} pos
+	 * @returns {Number}
+	 */
+	distanceWeight(pos) {
+		const r = Math.max(pos.distanceTo(this.center), 0.5 * this.globeRadius);
+		return Math.pow((2 * this.globeRadius) / r, pullPanSettings.distanceScaling);
+	}
+
+
+	/**
+	 * Cumulative (distance weighted) travel along a pan, sampled at PATH_SAMPLES + 1 points.
+	 * Used for the pan's length, and to move along the pan at an even on-screen speed.
+	 *
+	 * @returns {Float64Array}
+	 */
+	arcTable(a, b, g) {
+		const arc = new Float64Array(PATH_SAMPLES + 1);
+		this.pathPosition(a, b, 0, _v1, g);
+		for (let i = 1; i <= PATH_SAMPLES; i++) {
+			this.pathPosition(a, b, i / PATH_SAMPLES, _v2, g);
+			_v3.addVectors(_v1, _v2).multiplyScalar(0.5);
+			arc[i] = arc[i - 1] + _v1.distanceTo(_v2) * this.distanceWeight(_v3);
+			_v1.copy(_v2);
+		}
+		return arc;
+	}
+
+
+	/**
+	 * Turns a fraction of a pan's (weighted) travel into the path parameter u
+	 *
+	 * @param {Float64Array} arc - from arcTable()
+	 * @param {Number} f - 0-1
+	 * @returns {Number}
+	 */
+	arcToU(arc, f) {
+		const total = arc[PATH_SAMPLES];
+		if (total <= 1e-9) return f;
+		const target = f * total;
+		let i = 1;
+		while (i < PATH_SAMPLES && arc[i] < target) i++;
+		const span = arc[i] - arc[i - 1];
+		const local = span > 1e-12 ? (target - arc[i - 1]) / span : 0;
+		return (i - 1 + local) / PATH_SAMPLES;
 	}
 
 
@@ -257,7 +306,7 @@ class PullPanAnimator {
 	 * The settings path lengths depend on
 	 */
 	cacheKey() {
-		return `${pullPanSettings.peakZoom}|${pullPanSettings.centerBias}`;
+		return `${pullPanSettings.peakZoom}|${pullPanSettings.centerBias}|${pullPanSettings.distanceScaling}`;
 	}
 
 
@@ -570,6 +619,10 @@ class PullPanAnimator {
 		const geometry = this.makePanGeometry(a, b);
 		const seg = { a, b, start, duration, length, mode, geometry };
 
+		// travel table for even on-screen speed (not needed when we're only measuring, mode 0)
+		if (mode !== 0)
+			seg.arc = this.arcTable(a, b, geometry);
+
 		// the radial frame's "up" at A: world up, flattened to be perpendicular to A's direction from the center
 		seg.up0 = _up.clone().addScaledVector(geometry.dirA, -_up.dot(geometry.dirA));
 		if (seg.up0.lengthSq() < 1e-6)
@@ -682,7 +735,9 @@ class PullPanAnimator {
 		const segments = this.plan.segments;
 		let seg = segments.find(sg => elapsed < sg.start + sg.duration) || segments[segments.length - 1];
 		const t = THREE.MathUtils.clamp((elapsed - seg.start) / seg.duration, 0, 1);
-		const u = easeInOutSine(t);
+
+		// ease over the pan's (distance weighted) travel, so on-screen speed is even
+		const u = seg.arc ? this.arcToU(seg.arc, easeInOutSine(t)) : easeInOutSine(t);
 
 		this.pathPosition(seg.a, seg.b, u, this.camera.position, seg.geometry);
 		this.pathOrientation(seg, u, this.camera.position, this.camera.quaternion);
