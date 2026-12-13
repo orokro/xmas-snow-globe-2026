@@ -145,8 +145,12 @@ class CapsuleAnimator {
 
 	/**
 	 * Kick off the opening animation
+	 *
+	 * @param {Function} onComplete - called when the animation is done
+	 * @param {Number|null} startRoll - camera roll (radians) to start the zoom out from; random ±7° if null.
+	 *                                  The 2026 pull camera passes the roll it ended on, so there's no jump.
 	 */
-	start(onComplete=null) {
+	start(onComplete=null, startRoll=null) {
 
 		this.onComplete = onComplete || this.onComplete;
 
@@ -156,7 +160,7 @@ class CapsuleAnimator {
 		this.objects[1].material.color.set(randomColor);
 
 		// zoom camera out while we open the capsule
-		this.zoomOut(2);
+		this.zoomOut(2, startRoll);
 
 		this.clock.start();
 		requestAnimationFrame(this.animate.bind(this));
@@ -184,11 +188,12 @@ class CapsuleAnimator {
 
 
 	/**
-	 * Zooms the camera out from the capsule
+	 * Gets (and on first call, sets up) the position the capsule camera starts its zoom out from.
+	 * The 2026 pull camera ends its final pan here.
 	 *
-	 * @param {Number} duration - the duration of the zoom out in seconds
+	 * @returns {THREE.Vector3}
 	 */
-	zoomOut(duration) {
+	getCameraStartPos() {
 
 		// Check if the end position is defined, if not, initialize it
 		if (!this.capsuleCameraEndPos) {
@@ -202,9 +207,26 @@ class CapsuleAnimator {
 			this.capsuleCameraStartPos = this.capsuleCameraEndPos.clone().add(new THREE.Vector3(0, 0, 1));
 		}
 
+		return this.capsuleCameraStartPos;
+	}
+
+
+	/**
+	 * Zooms the camera out from the capsule
+	 *
+	 * @param {Number} duration - the duration of the zoom out in seconds
+	 * @param {Number|null} startRoll - roll to start from (radians), or null for a random ±7°
+	 */
+	zoomOut(duration, startRoll = null) {
+
+		// make sure our start/end positions are set up
+		this.getCameraStartPos();
+
 		// Randomly determine the roll direction: +7 or -7 degrees in radians
-		const rollDirection = Math.random() < 0.5 ? -1 : 1;
-		const startRoll = rollDirection * (7 * Math.PI / 180);
+		if (startRoll === null) {
+			const rollDirection = Math.random() < 0.5 ? -1 : 1;
+			startRoll = rollDirection * (7 * Math.PI / 180);
+		}
 		const endRoll = 0;
 
 		// Set initial position and rotation

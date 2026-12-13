@@ -8,6 +8,9 @@
 // vue
 import { ref, shallowRef, computed } from 'vue';
 
+// three
+import * as THREE from 'three';
+
 // app imports
 import ThreeScene from './ThreeScene';
 import RaycasterManager from './RaycasterManager';
@@ -15,6 +18,7 @@ import ToastManager from './ToastManager';
 import PresentUnboxing from './PresentUnboxing';
 import CapsuleAnimator from './CapsuleAnimator';
 import PullCameraAnimator from './PullCameraAnimator';
+import PullPanAnimator from './PullPanAnimator';
 // import our data
 import { levels } from './Data';
 
@@ -219,20 +223,41 @@ export class Game {
 		this.buildKittehRaycaster();
 
 		// 3. Re-initialize Animators
-		// Ensure your new model has .f_targ target objects!
-		this.pullCameraAnimator = new PullCameraAnimator(
-			this.scene.pullCamera,
-			this.scene.$('.f_targ'),
-			levels[this.currentLevelKey.value].pullCount,
-			0.75, 1.2
-		);
-
 		const capsuleObj = this.scene.$('#Capsule');
 		if (capsuleObj) {
 			this.capsuleAnimator = new CapsuleAnimator(
 				capsuleObj.children,
 				this.scene,
 				() => { }
+			);
+		}
+
+		// Ensure your new model has .f_targ target objects!
+		const levelData = levels[this.currentLevelKey.value];
+		if (levelData.pullAnimation === 'pans' && this.capsuleAnimator) {
+
+			// 2026+: rotational pans around the globe, ending on the capsule camera's starting pose
+			const globeGlass = this.scene.$('#GlobeGlass');
+			const globeCenter = globeGlass.getWorldPosition(new THREE.Vector3());
+			const globeRadius = new THREE.Box3().setFromObject(globeGlass).getSize(new THREE.Vector3()).x / 2;
+			this.pullCameraAnimator = new PullPanAnimator(
+				this.scene.pullCamera,
+				this.scene.$('.f_targ'),
+				{
+					globeCenter,
+					globeRadius,
+					endPosition: this.capsuleAnimator.getCameraStartPos(),
+					endRotation: this.scene.capsuleCamera.rotation,
+				}
+			);
+		} else {
+
+			// 2024 & 2025: the original repeated zoom-ins
+			this.pullCameraAnimator = new PullCameraAnimator(
+				this.scene.pullCamera,
+				this.scene.$('.f_targ'),
+				levelData.pullCount,
+				0.75, 1.2
 			);
 		}
 
@@ -424,10 +449,21 @@ export class Game {
 				this.capsuleAnimator.start(() => {
 					this.doingCapsuleAnimation.value = false;
 					this.pickRandomQuote();
-				});
+				}, this.pullCameraAnimator.endRoll ?? null); // 2026 pans pass the roll they ended on, older years stay random
 			});
 
 		}, 1400);
+	}
+
+
+	/**
+	 * Debug helper (used by the hidden pull debug panel): adds pulls so the animation can be tested
+	 *
+	 * @param {Number} count - how many pulls to add
+	 */
+	debugAddPulls(count = 1) {
+		this.gatchaPulls.value += count;
+		this.gatchaUnlocked.value = true;
 	}
 
 

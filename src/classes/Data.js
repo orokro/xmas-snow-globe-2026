@@ -333,7 +333,8 @@ export const levels = {
 			image: 'reli_xmas_bg_pattern.png',
 			color: '#FFB894'
 		},
-		pullCount: 10, // 2026 pull theme follows the same beat map as 2025's, so 10 sweeps still land the reveal on the final hit
+		pullCount: 10, // unused in 2026 (pullAnimation 'pans' plans its own timing), kept for reference
+		pullAnimation: 'pans', // 2026: rotational pans + finale (PullPanAnimator.js) instead of the old repeated zooms
 		cats: cats2026,
 		quotes: [
 			// TEMP: copied from 2025 until the 2026 quotes arrive.

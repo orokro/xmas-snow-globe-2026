@@ -75,6 +75,9 @@
 
 		<GatchaPullOverlay v-if="gameState.doingPull.value" :gameState="gameState" />
 
+		<!-- hidden 2026 pull camera tuning panel (?pulldebug or the ` key) -->
+		<PullDebugPanel :gameState="gameState" />
+
 	</div>
 
 </template>
@@ -89,6 +92,7 @@ import GatchaButton from './GatchaButton.vue';
 import GatchaPullOverlay from './GatchaPullOverlay.vue';
 import ControlsPanel from './ControlsPanel.vue';
 import LevelTransition from './LevelTransition.vue';
+import PullDebugPanel from './PullDebugPanel.vue';
 
 // app
 import { Game } from '../classes/Game';
