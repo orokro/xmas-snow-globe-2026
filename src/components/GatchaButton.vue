@@ -4,6 +4,10 @@
 
 	Button used for pulls.
 	It also shows the number of pulls left.
+
+	With pullSize > 1 it becomes the smaller multi-pull button under the main one:
+	it only slides in while the player can afford a full multi-pull, and spends
+	pullSize pulls in one animation.
 -->
 <template>
 
@@ -11,11 +15,12 @@
 	<div
 		class="gatchaButtonBox"
 		:class="{
-			'noPullsLeft': gameState.gatchaPulls.value === 0,
-			'gatchaEnabled': gameState.gatchaUnlocked.value
+			'multi': isMulti,
+			'noPullsLeft': !isMulti && gameState.gatchaPulls.value === 0,
+			'gatchaEnabled': isMulti ? canMultiPull : gameState.gatchaUnlocked.value
 		}"
-		title="Lets gooooooooo!"
-		@click="gameState.doPull()"
+		:title="isMulti ? `Spend ${pullSize} pulls at once!` : 'Lets gooooooooo!'"
+		@click="onClick"
 	>
 
 		<!-- this layer will be the "shadow" for the button top -->
@@ -26,7 +31,7 @@
 
 				<!-- the text -->
 				<div class="text">
-					Pull!
+					{{ isMulti ? `Pull x${pullSize}!` : 'Pull!' }}
 				</div>
 
 				<!-- the number of pulls left -->
@@ -34,7 +39,8 @@
 					class="pullsLeft"
 					:class="{ 'noPullsLeft': gameState.gatchaPulls.value === 0 }"
 				>
-					Pulls Left: {{ gameState.gatchaPulls.value }}
+					<template v-if="isMulti">Spends {{ pullSize }} pulls</template>
+					<template v-else>Pulls Left: {{ gameState.gatchaPulls.value }}</template>
 				</div>
 			</div>
 
@@ -45,15 +51,32 @@
 <script setup>
 
 // vue
-import { ref, onMounted } from 'vue';
+import { computed } from 'vue';
 
 // define some props
 const props = defineProps({
 
 	// reference to our current game state
-	gameState: Object
+	gameState: Object,
+
+	// how many pulls one click spends (1 = the normal button)
+	pullSize: {
+		type: Number,
+		default: 1
+	}
 
 });
+
+// true for the multi-pull variant
+const isMulti = computed(() => props.pullSize > 1);
+
+// multi-pull only shows while there are enough pulls & unseen quotes for a full set
+const canMultiPull = computed(() => isMulti.value && props.gameState.canMultiPull());
+
+function onClick() {
+	if (isMulti.value && !canMultiPull.value) return;
+	props.gameState.doPull(props.pullSize);
+}
 
 </script>
 <style lang="scss" scoped>
@@ -180,6 +203,56 @@ const props = defineProps({
 				height: 120px;
 			}
 		}
+
+		// smaller multi-pull button that tucks in under the main one
+		&.multi {
+			top: -150px;
+			right: 55px;
+			width: 250px;
+			height: 85px;
+			transform: scale(1);
+
+			&.gatchaEnabled {
+				top: 175px;
+			}
+
+			.shadow {
+				width: 250px;
+				height: 85px;
+				background: rgb(160, 20, 110);
+				border-radius: 20px;
+
+				.top {
+					top: 4px;
+					left: 4px;
+					width: 236px;
+					height: 70px;
+					background: rgb(255, 120, 200);
+					border-radius: 15px 15px 17px 15px;
+
+					.text {
+						inset: 2px 0px 0px 0px;
+						font-size: 36px;
+						color: white;
+						text-shadow: 0px 2px 0px rgb(160, 20, 110);
+					}
+
+					.pullsLeft {
+						height: 24px;
+						font-size: 15px;
+					}
+				}
+			}
+
+			&:hover .top {
+				background: rgb(255, 160, 220);
+			}
+
+			&:active .shadow {
+				width: 246px;
+				height: 79px;
+			}
+		}// &.multi
 
 	}// .gatchaButtonBox
 

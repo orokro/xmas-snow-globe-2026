@@ -63,6 +63,7 @@
 			/>
 
 			<GatchaButton :gameState="gameState"/>
+			<GatchaButton :gameState="gameState" :pullSize="Game.MULTI_PULL_SIZE"/>
 
 		</div>
 

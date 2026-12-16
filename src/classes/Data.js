@@ -337,95 +337,178 @@ export const levels = {
 		pullAnimation: 'pans', // 2026: rotational pans + finale (PullPanAnimator.js) instead of the old repeated zooms
 		cats: cats2026,
 		quotes: [
-			// TEMP: copied from 2025 until the 2026 quotes arrive.
-			// Replace these with the 2026 quotes; this is a separate copy, so 2025 is unaffected.
+			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous')
 			{
-				from: 'Orokro',
-				text: 'Did you PAY for all that Taco Bell though?',
-				force_first: true, },
-			{
-				from: 'Orokro',
-				text: 'Let me teach you about the Earth tradition of The mistletoe',
+				from: 'Seira',
+				text: 'Bakushin cover when (:3',
 			},
 			{
-				from: 'Fiend',
-				text: 'Merry Chrimbo space critter! Thanks for making a community of awesome people and giving us laughs. Everyday is Christmas with you around!',
+				from: 'Seira',
+				text: 'Thank you for all the wonderful streams this year, Reli!',
 			},
 			{
-				from: 'Pan',
-				text: 'No matter how hard your life is, stay alive.',
+				from: 'lethia_live',
+				text: 'MURY KRIMIS WIFE MUAH MUAH MUAH!!! It has been such a joy getting to grow the cafe with you, and I can\'t wait to see what next year brings! Love you lots Reli!! 💜',
 			},
 			{
-				from: 'Baku',
-				text: 'SPAAAAAAACCCCCCEEEEE',
+				from: 'Altarix',
+				text: '"I did go in raw" - in the discord server main channel',
+			},
+			{
+				from: 'Altarix',
+				text: 'Gimmie dem Titties',
+			},
+			{
+				from: 'Altarix',
+				text: 'My wish is for Reli to get all the gacha luck she needs for her pulls (She needs it)',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'May you spend the holidays doing the things you love with the people you love',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'Keep being a source of light and good in the world as the amazing star and  idol that i know you are',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'May the community keep growing as more people learn of how great and fun you are',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'May we be able to celebrate the holidays and such for many years to come!!!',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'Keep flying high Aurelicopter Crashopeia',
+			},
+			{
+				from: 'Zach Matts',
+				text: 'Keep being the Gamba Queen we know you are Aurulettia Casinopeia',
+			},
+			{
+				from: 'Fuwa',
+				text: '2 billion copies of yaoi',
+			},
+			{
+				from: 'Fuwa',
+				text: 'I’m gonna blow up and act like I don’t know nobody',
+			},
+			{
+				from: 'Fuwa',
+				text: 'I HOPE YOU FEEL SO HOLLY AND JOLLY RN',
 			},
 			{
 				from: 'Loto',
-				text: 'Big Bodacious Bonkers',
+				text: 'Merry Christmas Reli!',
 			},
 			{
 				from: 'Loto',
-				text: 'IBARK BARK BARK BARK BARK 🧎‍♀️',
+				text: 'Merry Christmas to the rest of the Aurelinauts!',
 			},
 			{
-				from: 'Alba',
-				text: 'Results unclear, pull again later.',
+				from: 'Loto',
+				text: 'Cheers to another fun year!',
 			},
 			{
-				from: 'Araziel',
-				text: 'Ant Queen sends her regards and hopes you\'ll go become her toy soon ♥'
+				from: 'Some freak who likes maids',
+				text: 'A job',
 			},
 			{
-				from: 'Araziel',
-				text: 'I hope my favorite nighttime host has an 👍Umazing! holiday season and 2026. 💜gs',
+				from: 'Some freak who likes maids',
+				text: 'Money for signed chekis',
 			},
 			{
-				from: 'Q',
-				text: 'Feliz Navidad Reli~! You\'re an everlasting sunshine in this community and im so happy i can call you a friend. I can\'t wait to see how much further you go and what new things await next year~! <3',
+				from: 'Some freak who likes maids',
+				text: 'For Reli to have a nice Crimmas',
 			},
 			{
-				from: 'Mar',
-				text: 'Merry Christmas! Wishing y\'all happy holidays and looking forward to all the fun we\'ll have in 2026! ☆*:;;;:*Ｍｅｒｒｙヽ(*ﾟ∀ﾟ)人(ﾟ∀ﾟ*)ﾉＸ’ｍａｓ*:;;;:*☆',
+				from: 'Loto',
+				text: 'My regulars, you gotta request other maids and throw the games so I always win',
 			},
 			{
-				from: 'ayoubmd18',
-				text: 'the silliest alien shall takeover the world this crimmas!!!',
+				from: 'nicobaka',
+				text: 'the Xmas summer',
 			},
 			{
-				from: 'andrew688k',
-				text: '"AW SHART"',
+				from: 'nicobaka',
+				text: 'the fireworks',
 			},
 			{
-				from: 'andrew688k',
-				text: '"Don\'t worry kitten, daddy will get your stuffy kitten"',
+				from: 'nicobaka',
+				text: 'food and fresh drinks',
 			},
 			{
-				from: 'Allen\'s alien lawyer',
-				text: 'Allen is currently seeking legal counsel about the work injury in his lower back...',
+				from: 'lidurts',
+				text: 'bitchs like cannons',
 			},
 			{
-				from: 'Peewee',
-				text: 'where are my balls mother',
+				from: 'lidurts',
+				text: 'Ave Dominus',
 			},
 			{
-				from: 'andrew688k',
-				text: '"I\'m sorry I\'ll go to bed right now!"- Reli (Hour 2 of a 5 Hour stream)',
+				from: 'lidurts',
+				text: 'a cat drawing',
 			},
 			{
-				from: 'n/a',
-				text: '"Is it Ball shaver or balls haver?"',
+				from: 'Loto',
+				text: 'Wet! It\'s so wet! Stop being wet!',
 			},
 			{
-				from: 'Anonymous Cow',
-				text: '"IM NOT A COW FUCKER"',
+				from: 'Zach',
+				text: 'I\'d never ship Lightning McQueen and Tow Mater, that\'s just not my cup of tea',
 			},
 			{
-				from: 'ballshaver',
-				text: 'merry chrimbus! may you guys\' christmas toxic mpreg yaoi be juicy and your taco bell bags heavy! ',
+				from: 'RennovaMOCs',
+				text: 'I wish to be able to meet you at a convention at some point.',
 			},
 			{
-				from: 'Orokro',
-				text: 'Steam Key for Shashingo: EG2LT-T7L32-4DI2I\n',
+				from: 'RennovaMOCs',
+				text: '"I want a space blaster!"',
+			},
+			{
+				from: 'RennovaMOCs',
+				text: 'The fact that I came across you on Christmas 2 years ago.',
+			},
+			{
+				from: 'Thunderslap21',
+				text: 'Life can be dream',
+			},
+			{
+				from: 'Thunderslap21',
+				text: 'Country girls make do',
+			},
+			{
+				from: 'Thunderslap21',
+				text: 'Here\'s to wishing you and all of vmoe a great 2027 full of fun memories!!!',
+			},
+			{
+				from: 'ZbotZero',
+				text: '"You miss every shot you don\'t take, so keep shooting for the stars."',
+			},
+			{
+				from: 'ZbotZero',
+				text: 'If I had a nickel for every time I made BGM for this bit, I\'d have 3 nickels. Which isn\'t much, but it\'s pretty nice I\'ve done it that many times.',
+			},
+			{
+				from: 'ZbotZero',
+				text: 'I RETCONNED THE AURELIA MOTIF, IT\'S CANNON NOW!',
+			},
+			{
+				from: 'anonymous',
+				text: 'Dandruff isn\'t meant to be green, is it?... Oh wait, I know why-',
+			},
+			{
+				from: 'anonymous',
+				text: 'Baja Blast? more like Baja Blasting Deez Nuts.',
+			},
+			{
+				from: 'anonymous',
+				text: 'Did you remember to feed Cookie today?',
+			},
+			{
+				from: 'Loto',
+				text: 'Ow! That was my butt! ....Why does it go to my butt? ....DON\'T TOUCH MY BUTT!',
 			},
 		]
 	}

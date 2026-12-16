@@ -45,8 +45,45 @@
 			<img src="../assets/img/reli_ship.png" alt="Reli" />
 		</div>
 
+		<!-- multi-pull: a board of notes laid out in centered rows (5 = row of 3 + 2 under),
+			 with Reli pointing at the first note of the last row -->
+		<div class="notesBoardWrap" v-if="pickedQuotes.length > 1">
+			<div
+				ref="boardEl"
+				class="notesBoard"
+				:style="{ transform: `scale(${boardScale})` }"
+			>
+				<div
+					v-for="(row, rowIndex) in noteRows"
+					:key="rowIndex"
+					class="noteRow"
+				>
+					<div
+						v-for="note in row"
+						:key="note.quote.id"
+						class="noteCard"
+						:class="{ pointedAt: note.index === pointedIndex }"
+						:style="{
+							'--tilt': `${note.tilt}deg`,
+							'animation-delay': `${0.15 * note.index}s`
+						}"
+					>
+						<div class="quote">{{ note.quote.text }}</div>
+						<div class="author">From: {{ note.quote.from }}</div>
+
+						<!-- Reli points at one of the notes -->
+						<div v-if="note.index === pointedIndex" class="reliPointing"></div>
+					</div>
+				</div>
+
+				<div class="boardCloseRow">
+					<button @click="gameState.completePull()">Close</button>
+				</div>
+			</div>
+		</div>
+
 		<!-- quote box in the center of the screen -->
-		<div class="quoteBox" v-if="gameState.pickedQuote.value!=null">
+		<div class="quoteBox" v-else-if="gameState.pickedQuote.value!=null">
 			<div class="quote">{{ gameState.pickedQuote.value.text }}</div>
 			<div class="author">From: {{ gameState.pickedQuote.value.from }}</div>
 			<div class="closeButtonRow">
@@ -62,7 +99,7 @@
 <script setup>
 
 // vue
-import { ref, onMounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
 // useful constants for our various stages
 const STAGE = {
@@ -82,6 +119,56 @@ const props = defineProps({
 	gameState: Object
 
 });
+
+
+// --- multi-pull notes board ---
+
+// every note from this pull
+const pickedQuotes = computed(() => props.gameState.pickedQuotes?.value ?? []);
+
+// split the notes into centered rows: as few rows as possible with at most 3 per row
+// (4 per row once there are more than 6 notes), balanced so 5 -> 3 + 2, 4 -> 2 + 2, 10 -> 4 + 4 + 2
+const noteRows = computed(() => {
+	const quotes = pickedQuotes.value;
+	const maxPerRow = quotes.length <= 6 ? 3 : 4;
+	const rowCount = Math.ceil(quotes.length / maxPerRow);
+	const perRow = Math.ceil(quotes.length / rowCount);
+
+	const rows = [];
+	quotes.forEach((quote, index) => {
+		const rowIndex = Math.floor(index / perRow);
+		rows[rowIndex] = rows[rowIndex] || [];
+
+		// a small random tilt so the notes look hand-placed
+		rows[rowIndex].push({ quote, index, tilt: (Math.random() * 6) - 3 });
+	});
+	return rows;
+});
+
+// Reli points at the first note of the last row; its bottom-left corner is always clear of other notes
+const pointedIndex = computed(() => {
+	const rows = noteRows.value;
+	return rows.length ? rows[rows.length - 1][0].index : -1;
+});
+
+// shrink the board to fit the screen when there are lots of notes
+const boardEl = ref(null);
+const boardScale = ref(1);
+
+function fitBoard() {
+	const el = boardEl.value;
+	if (!el) return;
+	const fitW = (window.innerWidth * 0.9) / el.offsetWidth;
+	const fitH = (window.innerHeight * 0.75) / el.offsetHeight;
+	boardScale.value = Math.min(1, fitW, fitH);
+}
+
+watch(pickedQuotes, async () => {
+	await nextTick();
+	fitBoard();
+});
+window.addEventListener('resize', fitBoard);
+onBeforeUnmount(() => window.removeEventListener('resize', fitBoard));
 
 
 // after we mount, immediately kick off the next stage
@@ -293,6 +380,111 @@ onMounted(() => {
 			}// @keyframes reliPointing
 
 		}// .quoteBox
+
+		// multi-pull: covers the screen and centers the board (counter-rotated so it sits level)
+		.notesBoardWrap {
+			position: absolute;
+			inset: 0px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transform: rotate(5deg);
+			pointer-events: none;
+
+			.notesBoard {
+				pointer-events: initial;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 22px;
+				transform-origin: center center;
+			}
+
+			.noteRow {
+				display: flex;
+				justify-content: center;
+				gap: 22px;
+			}
+
+			// one note out of the capsule
+			.noteCard {
+				position: relative;
+				width: 250px;
+				box-sizing: border-box;
+
+				font-family: 'Dancing Script', cursive;
+				color: rgb(58, 18, 110);
+				background: white;
+				padding: 18px 18px 16px 18px;
+				border-radius: 15px;
+				box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.25);
+
+				// pop in one after another
+				opacity: 0;
+				transform: rotate(var(--tilt)) scale(0.6);
+				animation: notePop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+
+				.quote {
+					font-size: 18px;
+					font-weight: bolder;
+					text-align: center;
+					overflow-wrap: anywhere;
+				}
+
+				.author {
+					font-size: 14px;
+					font-style: italic;
+					text-align: right;
+					margin-top: 10px;
+				}
+
+				// the note Reli is pointing at gets a glow
+				&.pointedAt {
+					z-index: 1;
+					box-shadow: 0px 0px 0px 4px rgb(255, 120, 200), 0px 6px 18px rgba(0, 0, 0, 0.25);
+				}
+
+				// same pointy Reli as the single pull, sitting off the note's bottom-left corner
+				.reliPointing {
+					position: absolute;
+					left: -5%;
+					bottom: -1380px;
+					width: 240px;
+					height: 240px;
+					transform: translate(-50%, -50%);
+					background: url('../assets/img/reli_pointing.png') no-repeat;
+					background-size: contain;
+					pointer-events: none;
+					animation: reliPointingMulti 1s ease forwards;
+					animation-delay: 0.6s;
+				}
+			}// .noteCard
+
+			.boardCloseRow {
+				text-align: center;
+
+				button {
+					background: rgb(58, 18, 110);
+					color: white;
+					font-size: 20px;
+					font-weight: bolder;
+					padding: 5px 14px;
+					border-radius: 10px;
+					cursor: pointer;
+				}
+			}
+
+			@keyframes notePop {
+				0% { opacity: 0; transform: rotate(var(--tilt)) scale(0.6); }
+				100% { opacity: 1; transform: rotate(var(--tilt)) scale(1); }
+			}
+
+			@keyframes reliPointingMulti {
+				0% { bottom: -1380px; }
+				100% { bottom: -300px; }
+			}
+
+		}// .notesBoardWrap
 
 	}// .gatchaPullOverlay
 

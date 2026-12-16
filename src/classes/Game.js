@@ -36,6 +36,9 @@ export class Game {
 		GATCHA: 10,
 	};
 
+	// how many pulls the multi-pull button spends at once (one animation, several notes)
+	static MULTI_PULL_SIZE = 5;
+
 
 	/**
 	 *
@@ -89,8 +92,13 @@ export class Game {
 		this.doingPullCameraAnimation = ref(false);
 		this.doingCapsuleAnimation = ref(false);
 
-		// the picked quote
+		// the picked quote(s): pickedQuotes holds every note from the current pull
+		// (1 for a normal pull, up to MULTI_PULL_SIZE for a multi-pull), pickedQuote is the first
 		this.pickedQuote = shallowRef(null);
+		this.pickedQuotes = shallowRef([]);
+
+		// how many notes the pull in progress will hand out
+		this.pullSize = ref(1);
 
 
 		// --- NEW: URL PARAMETER LOGIC ---
@@ -420,14 +428,38 @@ export class Game {
 
 
 	/**
-	 * Starts gatcha pull animate sequence
+	 * Number of quotes in this level the player hasn't pulled yet
 	 */
-	doPull() {
-		if (this.gatchaPulls.value < 1) return;
+	unseenQuoteCount() {
+		return this.gatchaQuotesSeen.value.filter(quote => !quote.found).length;
+	}
+
+
+	/**
+	 * True when the player can spend a whole multi-pull at once
+	 * (enough pulls banked and enough unseen quotes left to fill it)
+	 */
+	canMultiPull() {
+		const size = Game.MULTI_PULL_SIZE;
+		return this.gatchaPulls.value >= size && this.unseenQuoteCount() >= size;
+	}
+
+
+	/**
+	 * Starts gatcha pull animate sequence
+	 *
+	 * @param {Number} count - how many pulls to spend in this one animation (1, or MULTI_PULL_SIZE for the multi-pull button)
+	 */
+	doPull(count = 1) {
 		if (this.doingPull.value) return;
 
+		// never spend more than we have, or more than there are quotes left to give
+		count = Math.min(count, this.gatchaPulls.value, Math.max(1, this.unseenQuoteCount()));
+		if (count < 1) return;
+
 		this.playSound(this.gatchaWoosh);
-		this.gatchaPulls.value--;
+		this.gatchaPulls.value -= count;
+		this.pullSize.value = count;
 		this.doingPull.value = true;
 
 		setTimeout(() => {
@@ -449,7 +481,7 @@ export class Game {
 				this.doingCapsuleAnimation.value = true;
 				this.capsuleAnimator.start(() => {
 					this.doingCapsuleAnimation.value = false;
-					this.pickRandomQuote();
+					this.pickRandomQuotes(this.pullSize.value);
 				}, this.pullCameraAnimator.endRoll ?? null); // 2026 pans pass the roll they ended on, older years stay random
 			});
 
@@ -469,7 +501,10 @@ export class Game {
 
 
 	/**
-	 * Picks a random quote from the gatchaQuotesSeen array
+	 * Picks a random unseen quote from the gatchaQuotesSeen array & marks it found
+	 * (force_first quotes come out before anything else)
+	 *
+	 * @returns {Object|null} the quote, or null when every quote has been seen
 	 */
 	pickRandomQuote() {
 		const quotes = this.gatchaQuotesSeen.value;
@@ -480,21 +515,43 @@ export class Game {
 			quote = unseenQuotes[Math.floor(Math.random() * unseenQuotes.length)];
 		}
 
-		if (quote) {
-			quote.found = true;
-			this.gatchaQuotesSeen.value = [...quotes]; // trigger reactivity
-			this.pickedQuote.value = quote;
+		if (!quote) return null;
 
-			if (this.gatchaMenuOpen.value === false)
-				this.gatchaMenuCount.value++;
+		quote.found = true;
+		if (this.gatchaMenuOpen.value === false)
+			this.gatchaMenuCount.value++;
 
-			this.allGatchaQuotesFound.value = quotes.every(quote => quote.found);
+		return quote;
+	}
 
-			if (this.allGatchaQuotesFound.value) {
-				this.playSound(this.yaySound);
-				this.modalManager.showModal('You found all the quotes!', 'Congratulations!');
-				this.gatchaPulls.value = 0;
-			}
+
+	/**
+	 * Picks `count` unseen quotes for the end-of-pull screen
+	 *
+	 * @param {Number} count - how many notes this pull gives
+	 */
+	pickRandomQuotes(count = 1) {
+		const quotes = this.gatchaQuotesSeen.value;
+
+		const picked = [];
+		for (let i = 0; i < count; i++) {
+			const quote = this.pickRandomQuote();
+			if (!quote) break;
+			picked.push(quote);
+		}
+
+		if (picked.length === 0) return;
+
+		this.gatchaQuotesSeen.value = [...quotes]; // trigger reactivity
+		this.pickedQuotes.value = picked;
+		this.pickedQuote.value = picked[0];
+
+		this.allGatchaQuotesFound.value = quotes.every(quote => quote.found);
+
+		if (this.allGatchaQuotesFound.value) {
+			this.playSound(this.yaySound);
+			this.modalManager.showModal('You found all the quotes!', 'Congratulations!');
+			this.gatchaPulls.value = 0;
 		}
 	}
 
@@ -508,5 +565,7 @@ export class Game {
 		this.hideUI.value = false;
 		this.scene.setCamera(this.scene.camera);
 		this.pickedQuote.value = null;
+		this.pickedQuotes.value = [];
+		this.pullSize.value = 1;
 	}
 }
