@@ -258,7 +258,7 @@ export default class ThreeScene {
 		const globeGlassRadius = globeGlassSize.getSize(new THREE.Vector3()).length() / 3.5;
 
 		// make a new particle system
-		const particleCount = 2000;
+		const particleCount = 5000; // was 2000; denser snow (2026-12-20)
 		this.particleSystem = new SnowGlobeParticleSystem(particleCount, globeGlassRadius, this.camera, this.controls);
 
 		// add the particle system to the scene
