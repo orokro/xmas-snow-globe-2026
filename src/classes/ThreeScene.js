@@ -16,9 +16,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // import our custom particle system, aww yiss
 import { SnowGlobeParticleSystem } from './SnowGlobeParticleSystem.js';
+import { SharpenPass, DEFAULT_SHARPEN } from './SharpenPass.js';
 
 // make ThreeJS Scene class
 export default class ThreeScene {
+
+	// how much to strengthen the globe base's scratch normal map (1 = as exported from Blender)
+	static GLOBE_BASE_NORMAL_BOOST = 4;
 
 	/**
 	 * Constructs a new ThreeScene object
@@ -56,8 +60,15 @@ export default class ThreeScene {
 		// Create Scene, Renderer, Cameras, Lights once
 		this.scene = new THREE.Scene();
 		this.renderer = new THREE.WebGLRenderer({ alpha: true });
+		// render at the screen's real resolution on HiDPI displays (capped at 2x for speed)
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
 		this.renderer.setClearColor(0x000000, 0);
+
+		// post FX sharpen filter (?sharpen=0 in the URL turns it off)
+		const sharpenParam = parseFloat(new URLSearchParams(window.location.search).get('sharpen'));
+		const sharpenAmount = isNaN(sharpenParam) ? DEFAULT_SHARPEN : sharpenParam;
+		this.sharpen = sharpenAmount > 0 ? new SharpenPass(this.renderer, this.scene, null, sharpenAmount) : null;
 
 		// Cameras
 		this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -317,6 +328,9 @@ export default class ThreeScene {
 		globeBaseMaterial.envMap = this.reflectionMap;
 		globeBaseMaterial.envMapIntensity = 1.0;
 		globeBaseMaterial.roughness = 0.2;
+		// the scratch normal map exported from Blender is very faint (about +-3/255), so boost it (?basenormal=N to try other values)
+		if (globeBaseMaterial.normalMap)
+			globeBaseMaterial.normalScale.multiplyScalar(parseFloat(new URLSearchParams(window.location.search).get('basenormal')) || ThreeScene.GLOBE_BASE_NORMAL_BOOST);
 		globeBaseMaterial.needsUpdate = true;
 
 		// get the dark interior of the gatcha hole
@@ -481,9 +495,11 @@ export default class ThreeScene {
 			for (let entry of entries) {
 				const cr = entry.contentRect;
 				this.renderer.setSize(cr.width, cr.height);
+				if (this.sharpen)
+					this.sharpen.setSize(cr.width, cr.height);
 				this.camera.aspect = cr.width / cr.height;
 				this.camera.updateProjectionMatrix();
-				this.renderer.render(this.scene, this.camera);
+				this.render();
 
 				 // update our other two cameras
 				this.pullCamera.aspect = cr.width / cr.height;
@@ -571,7 +587,10 @@ export default class ThreeScene {
 				shaken = true;
 		}
 
-		this.renderer.render(this.scene, cam);
+		if (this.sharpen)
+			this.sharpen.render(this.scene, cam);
+		else
+			this.renderer.render(this.scene, cam);
 
 		if (shaken) {
 			cam.position.copy(this._shakeSavedPos);

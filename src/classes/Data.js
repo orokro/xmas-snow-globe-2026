@@ -58,15 +58,14 @@ const cats2026 = [
 	{ name: 'Sign Kitty', icon: '2026/09_sign.png', object: 'TopTreeKitteh' },
 	{ name: 'Awning Cat', icon: '2026/10_awning.png', object: 'FrontKitteh' },
 	{ name: 'Attic Cat', icon: '2026/11_attic.png', object: 'FenceKitteh' },
-	// 12-20 model (vmoe-cafe-v007): 7 new kitties. Names are placeholders from the Blender names and icons
-	// use the mystery icon until real ones exist (drop them in hidden_cat_icons/2026/ as 12_*.png ... 18_*.png)
-	{ name: 'Peewee Kitty', icon: '2026/00_mystery.png', object: 'PeeweeKitteh' },
-	{ name: 'Rider Kitty', icon: '2026/00_mystery.png', object: 'RiderKitteh' },
-	{ name: 'Wire Kitty', icon: '2026/00_mystery.png', object: 'WireKitteh' },
-	{ name: 'Awning Kitty', icon: '2026/00_mystery.png', object: 'AwningKitteh2' },
-	{ name: 'Front Table Cat', icon: '2026/00_mystery.png', object: 'FrontTableKitteh' },
-	{ name: 'Milk Crate Cat', icon: '2026/00_mystery.png', object: 'MilkCrateKitteh' },
-	{ name: 'Rear Window Cat', icon: '2026/00_mystery.png', object: 'RearWindowKitteh2' },
+	// 12-20 model (vmoe-cafe-v007): 7 new kitties (display names are placeholders from the Blender names)
+	{ name: 'Peewee Kitty', icon: '2026/12_peewee.png', object: 'PeeweeKitteh' },
+	{ name: 'Rider Kitty', icon: '2026/13_rider.png', object: 'RiderKitteh' },
+	{ name: 'Wire Kitty', icon: '2026/14_wire.png', object: 'WireKitteh' },
+	{ name: 'Awning Kitty', icon: '2026/15_awning2.png', object: 'AwningKitteh2' },
+	{ name: 'Front Table Cat', icon: '2026/16_front_table.png', object: 'FrontTableKitteh' },
+	{ name: 'Milk Crate Cat', icon: '2026/17_milk_crate.png', object: 'MilkCrateKitteh' },
+	{ name: 'Rear Window Cat', icon: '2026/18_rear_window.png', object: 'RearWindowKitteh2' },
 ];
 
 export const levels = {
