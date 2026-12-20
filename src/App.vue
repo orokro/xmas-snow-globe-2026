@@ -14,6 +14,9 @@
 		<!-- this will mount our threeJS scene when ready -->
 		<ThreeSceneLayer :scene="scene"/>
 
+		<!-- darkened edges over the background + globe (tuned in the ?lightdebug panel) -->
+		<VignetteLayer/>
+
 		<!-- this layer holds all the UI for the various game modes -->
 		<GameUILayer :scene="scene" :gameState="game"/>
 
@@ -30,6 +33,7 @@
 // components
 import BackgroundLayers from './components/BackgroundLayers.vue';
 import ThreeSceneLayer from './components/ThreeSceneLayer.vue';
+import VignetteLayer from './components/VignetteLayer.vue';
 import GameUILayer from './components/GameUILayer.vue';
 import ToastMsg from './components/ToastMsg.vue';
 import ModalMsg from './components/ModalMsg.vue';

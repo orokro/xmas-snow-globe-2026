@@ -34,15 +34,22 @@ export const TONE_MAPPING_OPTIONS = Object.freeze([
 	{ id: 4, label: 'ACES Filmic' },
 ]);
 
-// the defaults (also what a fresh visitor gets); these match how the game looked before
+// the defaults (also what a fresh visitor gets): Greg's picks from 2026-12-20.
+// Before that the game used venice_sunset_1k, reflections 1, ambient 2, no tone mapping, smoothness 0.8.
 export const LIGHTING_DEFAULTS = Object.freeze({
-	hdri: 'venice_sunset_1k.hdr',
-	envIntensity: 1,		// multiplies every material's reflection strength (the glass keeps its own boost on top)
-	ambient: 2,				// ambient light intensity
-	toneMapping: 0,			// see TONE_MAPPING_OPTIONS
-	exposure: 1,			// tone mapping exposure (does nothing with 'None')
-	baseSmoothness: 0.8,	// plastic globe base: 1 = mirror smooth, 0 = fully rough (roughness = 1 - this)
+	hdri: 'christmas_is_here_2k.hdr',
+	envIntensity: 1.7,		// multiplies every material's reflection strength (the glass keeps its own boost on top)
+	ambient: 0.85,			// ambient light intensity
+	toneMapping: 4,			// see TONE_MAPPING_OPTIONS (4 = ACES Filmic)
+	exposure: 1.5,			// tone mapping exposure (does nothing with 'None')
+	baseSmoothness: 0.87,	// plastic globe base: 1 = mirror smooth, 0 = fully rough (roughness = 1 - this)
 	avatarsUnlit: true,		// draw the avatar pictures flat, with no lighting or reflections
+
+	// vignette: a darkened edge drawn over the whole view (background + globe), under the UI
+	vignetteStrength: 0.4,	// how dark the edges get (0 = off, 1 = solid colour)
+	vignetteSize: 0.55,		// where the darkening starts, from the center (0) to the corners (1)
+	vignetteSoftness: 0.45,	// how gradual the fade is
+	vignetteColor: '#000000',
 });
 
 // load anything saved earlier

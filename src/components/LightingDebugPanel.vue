@@ -57,6 +57,29 @@
 			</div>
 
 			<div class="row">
+				<label>Vignette</label>
+				<input type="range" min="0" max="1" step="0.01" v-model.number="s.vignetteStrength" />
+				<input type="number" step="0.01" v-model.number="s.vignetteStrength" />
+			</div>
+
+			<div class="row" :class="{ dim: s.vignetteStrength === 0 }">
+				<label>Vignette size</label>
+				<input type="range" min="0" max="1" step="0.01" v-model.number="s.vignetteSize" />
+				<input type="number" step="0.01" v-model.number="s.vignetteSize" />
+			</div>
+
+			<div class="row" :class="{ dim: s.vignetteStrength === 0 }">
+				<label>Vignette softness</label>
+				<input type="range" min="0.01" max="1" step="0.01" v-model.number="s.vignetteSoftness" />
+				<input type="number" step="0.01" v-model.number="s.vignetteSoftness" />
+			</div>
+
+			<div class="row" :class="{ dim: s.vignetteStrength === 0 }">
+				<label>Vignette colour</label>
+				<input type="color" v-model="s.vignetteColor" />
+			</div>
+
+			<div class="row">
 				<label>Avatars unlit</label>
 				<input type="checkbox" v-model="s.avatarsUnlit" />
 			</div>
