@@ -17,12 +17,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 // import our custom particle system, aww yiss
 import { SnowGlobeParticleSystem } from './SnowGlobeParticleSystem.js';
 import { SharpenPass, DEFAULT_SHARPEN } from './SharpenPass.js';
+import { normalMapSettings } from './NormalMapSettings.js';
+import { watch } from 'vue';
 
 // make ThreeJS Scene class
 export default class ThreeScene {
-
-	// how much to strengthen the globe base's scratch normal map (1 = as exported from Blender)
-	static GLOBE_BASE_NORMAL_BOOST = 4;
 
 	/**
 	 * Constructs a new ThreeScene object
@@ -46,6 +45,9 @@ export default class ThreeScene {
 
 		// Initialize the base scene (renderer, lights, etc) ONCE
 		this.initBaseScene();
+
+		// re-apply the normal map knobs live when the debug panel changes them
+		watch(normalMapSettings, () => this.applyNormalMapSettings(), { deep: true });
 
 		// build our ThreeJS scene (this is async b/c stuffs have to load)
 		// this.buildThreeScene();
@@ -328,9 +330,6 @@ export default class ThreeScene {
 		globeBaseMaterial.envMap = this.reflectionMap;
 		globeBaseMaterial.envMapIntensity = 1.0;
 		globeBaseMaterial.roughness = 0.2;
-		// the scratch normal map exported from Blender is very faint (about +-3/255), so boost it (?basenormal=N to try other values)
-		if (globeBaseMaterial.normalMap)
-			globeBaseMaterial.normalScale.multiplyScalar(parseFloat(new URLSearchParams(window.location.search).get('basenormal')) || ThreeScene.GLOBE_BASE_NORMAL_BOOST);
 		globeBaseMaterial.needsUpdate = true;
 
 		// get the dark interior of the gatcha hole
@@ -362,6 +361,9 @@ export default class ThreeScene {
 		// cardboard standees (only some years have them, e.g. 2026)
 		this.applyStandeeTweaks();
 
+		// scratch normal maps on the glass / base (only some years have them, e.g. 2026)
+		this.applyNormalMapSettings();
+
 		this.render();
 	}
 
@@ -389,6 +391,46 @@ export default class ThreeScene {
 			mat.metalness = 0.0;			// printed cardboard: matte, no shiny env reflections
 			mat.roughness = 1.0;
 			mat.needsUpdate = true;
+		});
+	}
+
+
+	/**
+	 * Applies the knobs from NormalMapSettings.js (strength, repeat, offset, rotation) to the
+	 * scratch normal maps on the globe glass and the globe base.
+	 *
+	 * The glTF loader can hand both materials the same texture object (they use the same image),
+	 * so each material gets its own clone first, letting the two be tuned separately.
+	 * Does nothing for models whose glass / base have no normal map.
+	 */
+	applyNormalMapSettings(){
+
+		if (!this.gltfScene) return;
+
+		const targets = {
+			glass: this.$('#GlobeGlass')?.material,
+			base: this.$('#GlobeBase')?.children?.[0]?.material,
+		};
+
+		Object.entries(targets).forEach(([key, mat]) => {
+			if (!mat || !mat.normalMap) return;
+
+			// first time: own copy of the texture, and remember the exported strength
+			if (!mat.userData.normalMapOriginalScale) {
+				mat.normalMap = mat.normalMap.clone();
+				mat.normalMap.needsUpdate = true;
+				mat.userData.normalMapOriginalScale = mat.normalScale.clone();
+				mat.needsUpdate = true;
+			}
+
+			const k = normalMapSettings[key];
+			const tex = mat.normalMap;
+			mat.normalScale.copy(mat.userData.normalMapOriginalScale).multiplyScalar(k.strength);
+			tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+			tex.center.set(0.5, 0.5);
+			tex.repeat.set(k.repeatX, k.repeatY);
+			tex.offset.set(k.offsetX, k.offsetY);
+			tex.rotation = THREE.MathUtils.degToRad(k.rotation);
 		});
 	}
 

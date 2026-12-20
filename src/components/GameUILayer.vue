@@ -78,6 +78,7 @@
 
 		<!-- hidden 2026 pull camera tuning panel (?pulldebug or the ` key) -->
 		<PullDebugPanel :gameState="gameState" />
+		<NormalMapDebugPanel />
 
 	</div>
 
@@ -94,6 +95,7 @@ import GatchaPullOverlay from './GatchaPullOverlay.vue';
 import ControlsPanel from './ControlsPanel.vue';
 import LevelTransition from './LevelTransition.vue';
 import PullDebugPanel from './PullDebugPanel.vue';
+import NormalMapDebugPanel from './NormalMapDebugPanel.vue';
 
 // app
 import { Game } from '../classes/Game';
