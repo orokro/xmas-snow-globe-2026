@@ -18,6 +18,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SnowGlobeParticleSystem } from './SnowGlobeParticleSystem.js';
 import { SharpenPass, DEFAULT_SHARPEN } from './SharpenPass.js';
 import { normalMapSettings } from './NormalMapSettings.js';
+import { lightingSettings } from './LightingSettings.js';
 import { watch } from 'vue';
 
 // make ThreeJS Scene class
@@ -48,6 +49,14 @@ export default class ThreeScene {
 
 		// re-apply the normal map knobs live when the debug panel changes them
 		watch(normalMapSettings, () => this.applyNormalMapSettings(), { deep: true });
+
+		// and the lighting knobs (a new HDRI gets loaded, everything else applies straight away)
+		watch(() => lightingSettings.hdri, async (hdri) => {
+			if (!this.reflectionMap) return;
+			await this.loadReflectionMap(hdri);
+			this.applyLightingSettings();
+		});
+		watch(lightingSettings, () => this.applyLightingSettings(), { deep: true });
 
 		// build our ThreeJS scene (this is async b/c stuffs have to load)
 		// this.buildThreeScene();
@@ -93,8 +102,9 @@ export default class ThreeScene {
 		this.controls.update();
 
 		// Environment & Lights
-		await this.loadReflectionMap();
+		await this.loadReflectionMap(lightingSettings.hdri);
 		this.setUpLights();
+		this.applyLightingSettings();
 
 		// Start loop
 		this.animate();
@@ -211,15 +221,31 @@ export default class ThreeScene {
 		const rgbeLoader = new RGBELoader();
 
 		// load the HDR reflection map
-		this.reflectionMap = await new Promise((resolve, reject) => {
+		const oldMap = this.reflectionMap;
+		const newMap = await new Promise((resolve, reject) => {
 			rgbeLoader.load(`assets/hdr/${reflectionMapName}`, resolve, undefined, reject);
 		});
 
 		// set the texture mapping so it can be sued as a reflection map
-		this.reflectionMap.mapping = THREE.EquirectangularReflectionMapping;
+		newMap.mapping = THREE.EquirectangularReflectionMapping;
+		this.reflectionMap = newMap;
 
 		// set the reflection map on the scene
 		this.scene.environment = this.reflectionMap;
+
+		// when swapping HDRIs (lighting debug panel), point the materials that had the old one at the new one
+		if (oldMap && oldMap !== newMap) {
+			this.scene.traverse(obj => {
+				const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+				mats.forEach(m => {
+					if (m.envMap === oldMap) {
+						m.envMap = newMap;
+						m.needsUpdate = true;
+					}
+				});
+			});
+			oldMap.dispose();
+		}
 	}
 
 
@@ -365,6 +391,22 @@ export default class ThreeScene {
 		// scratch normal maps on the glass / base (only some years have them, e.g. 2026)
 		this.applyNormalMapSettings();
 
+		// the "Windows" material (backing behind the avatar pictures) uses Blender nodes the glTF
+		// exporter can't translate, so it arrives empty, which glTF treats as white & fully metallic
+		// (it mirrors the HDRI, so it looks white). In Blender it renders black: make it matte black.
+		this.gltfScene.scene.traverse(obj => {
+			const mat = obj.isMesh && obj.material;
+			if (mat && mat.name === 'Windows' && !mat.map && mat.metalness === 1) {
+				mat.color.setRGB(0, 0, 0);
+				mat.metalness = 0;
+				mat.roughness = 1;
+				mat.needsUpdate = true;
+			}
+		});
+
+		// HDRI strength, tone mapping, base smoothness, unlit avatars, etc.
+		this.applyLightingSettings();
+
 		this.render();
 	}
 
@@ -392,6 +434,56 @@ export default class ThreeScene {
 			mat.metalness = 0.0;			// printed cardboard: matte, no shiny env reflections
 			mat.roughness = 1.0;
 			mat.needsUpdate = true;
+		});
+	}
+
+
+	/**
+	 * Applies the knobs from LightingSettings.js to the loaded scene (the HDRI itself is loaded by
+	 * loadReflectionMap). Safe to call again any time a knob changes.
+	 */
+	applyLightingSettings(){
+
+		const s = lightingSettings;
+
+		// tone mapping: done in the sharpen pass when it's on, otherwise by the renderer
+		const toneMaps = [THREE.NoToneMapping, THREE.LinearToneMapping, THREE.ReinhardToneMapping, THREE.CineonToneMapping, THREE.ACESFilmicToneMapping];
+		this.renderer.toneMapping = toneMaps[s.toneMapping] ?? THREE.NoToneMapping;
+		this.renderer.toneMappingExposure = s.exposure;
+		if (this.sharpen)
+			this.sharpen.setToneMapping(s.toneMapping, s.exposure);
+
+		if (this.ambientLight)
+			this.ambientLight.intensity = s.ambient;
+
+		if (!this.gltfScene) return;
+
+		// plastic globe base smoothness
+		const baseMat = this.$('#GlobeBase')?.children?.[0]?.material;
+		if (baseMat)
+			baseMat.roughness = 1 - s.baseSmoothness;
+
+		this.gltfScene.scene.traverse(obj => {
+			if (!obj.isMesh || !obj.material) return;
+
+			// reflection strength: scale each material's own strength (remember it the first time)
+			const mat = obj.userData.litMaterial || obj.material;
+			if (mat.userData.baseEnvIntensity === undefined)
+				mat.userData.baseEnvIntensity = mat.envMapIntensity ?? 1;
+			mat.envMapIntensity = mat.userData.baseEnvIntensity * s.envIntensity;
+
+			// avatar pictures: swap to an unlit material showing the same picture, or back
+			if (/^avatar/i.test(mat.name)) {
+				if (s.avatarsUnlit && !obj.userData.litMaterial) {
+					obj.userData.litMaterial = obj.material;
+					obj.material = new THREE.MeshBasicMaterial({ map: mat.map, side: mat.side, name: mat.name });
+				}
+				else if (!s.avatarsUnlit && obj.userData.litMaterial) {
+					obj.material.dispose();
+					obj.material = obj.userData.litMaterial;
+					delete obj.userData.litMaterial;
+				}
+			}
 		});
 	}
 
@@ -467,8 +559,8 @@ export default class ThreeScene {
 	setUpLights(){
 
 		// make a new ambient light
-		const ambientLight = new THREE.AmbientLight(0xffffff, 2.0);
-		this.scene.add(ambientLight);
+		this.ambientLight = new THREE.AmbientLight(0xffffff, lightingSettings.ambient);
+		this.scene.add(this.ambientLight);
 
 	}
 
