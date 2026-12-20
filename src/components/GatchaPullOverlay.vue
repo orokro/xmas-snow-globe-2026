@@ -438,10 +438,9 @@ onMounted(() => {
 					margin-top: 10px;
 				}
 
-				// the note Reli is pointing at gets a glow
+				// the note Reli points at stays above its neighbours so she isn't hidden (no highlight, every note is equal)
 				&.pointedAt {
 					z-index: 1;
-					box-shadow: 0px 0px 0px 4px rgb(255, 120, 200), 0px 6px 18px rgba(0, 0, 0, 0.25);
 				}
 
 				// same pointy Reli as the single pull, sitting off the note's bottom-left corner
