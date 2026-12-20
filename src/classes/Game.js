@@ -401,7 +401,9 @@ export class Game {
 
 		// Logic for adding pulls
 		const totalQuotes = levels[this.currentLevelKey.value].quotes.length;
-		let pullsToAdd = Math.floor(totalQuotes / 12);
+		// spread the quotes over the cats (at least 12, so 2024/2025 keep their old rates)
+		const catCount = Math.max(12, levels[this.currentLevelKey.value].cats.length);
+		let pullsToAdd = Math.floor(totalQuotes / catCount);
 		this.gatchaPulls.value += pullsToAdd;
 
 		this.gatchaUnlocked.value = true;

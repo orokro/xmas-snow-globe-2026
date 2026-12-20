@@ -58,6 +58,15 @@ const cats2026 = [
 	{ name: 'Sign Kitty', icon: '2026/09_sign.png', object: 'TopTreeKitteh' },
 	{ name: 'Awning Cat', icon: '2026/10_awning.png', object: 'FrontKitteh' },
 	{ name: 'Attic Cat', icon: '2026/11_attic.png', object: 'FenceKitteh' },
+	// 12-20 model (vmoe-cafe-v007): 7 new kitties. Names are placeholders from the Blender names and icons
+	// use the mystery icon until real ones exist (drop them in hidden_cat_icons/2026/ as 12_*.png ... 18_*.png)
+	{ name: 'Peewee Kitty', icon: '2026/00_mystery.png', object: 'PeeweeKitteh' },
+	{ name: 'Rider Kitty', icon: '2026/00_mystery.png', object: 'RiderKitteh' },
+	{ name: 'Wire Kitty', icon: '2026/00_mystery.png', object: 'WireKitteh' },
+	{ name: 'Awning Kitty', icon: '2026/00_mystery.png', object: 'AwningKitteh2' },
+	{ name: 'Front Table Cat', icon: '2026/00_mystery.png', object: 'FrontTableKitteh' },
+	{ name: 'Milk Crate Cat', icon: '2026/00_mystery.png', object: 'MilkCrateKitteh' },
+	{ name: 'Rear Window Cat', icon: '2026/00_mystery.png', object: 'RearWindowKitteh2' },
 ];
 
 export const levels = {
@@ -509,6 +518,62 @@ export const levels = {
 			{
 				from: 'Loto',
 				text: 'Ow! That was my butt! ....Why does it go to my butt? ....DON\'T TOUCH MY BUTT!',
+			},
+			{
+				from: 'Natsu',
+				text: 'Wishing you health and happiness always~ 🌺',
+			},
+			{
+				from: 'Natsu',
+				text: '2027 is the year of THINGS and I\'m so exciteddddd 🤩',
+			},
+			{
+				from: 'Natsu',
+				text: 'One time you screamed "MY RED BALLS" during a Kingdom Hearts stream and that really stuck with me. 🔴',
+			},
+			{
+				from: 'Alba',
+				text: 'Happy Crimmas to Reli and The Aurelinauts. If Reli celebrates christmas does that mean that theres a space jesus?',
+			},
+			{
+				from: 'Alba',
+				text: '*After dying and getting knocked into lava by a falling zombie ambush, right after she threated another zombie with her sword* "Oh my god I\'m going to fucking explode" - 2026/01/30 -【 Minecraft】 I\'ve got that dog in me and it wants to mine and craft',
+			},
+			{
+				from: 'Alba',
+				text: '"Why do i have streamer mode on? Oh, because I\'m streaming" - 2026/12/13 -【Handcam】 Cheki Deco for the V-Moe Giveaway!',
+			},
+			{
+				from: 'Alba',
+				text: '"Where did my iron golems go?" - 2026/07/07 - 【V-Moe Minecraft SMP Adventure: Day 4】 We must venture forth!!! To the unknown!!! ⚔️',
+			},
+			{
+				from: 'Alba',
+				text: '"Someone\'s scared bitch! Get in the pool!" *Shoves a guy off a diving board and launches him headfirst into the edge of a pool"  - 2026/09/07 - 【Waterpark Simulator】 We\'re totally gonna run a good and honest waterpark trust',
+			},
+			{
+				from: 'einiota',
+				text: 'Christmas is the season of giving. But you don’t have to take everything to heart. Just because someone hurls an insult at you, it doesn’t mean you have to accept it or carry it around with you.',
+			},
+			{
+				from: 'einiota',
+				text: 'I wish you to stay in good health and lively',
+			},
+			{
+				from: 'einiota',
+				text: 'Jolly Christmas and Time with loved ones',
+			},
+			{
+				from: 'andrew688k',
+				text: 'Thanks for a great year reli!!!! You\'ve worked so hard this year, so YOU have some good rest and good sleep and good food Oughhhh',
+			},
+			{
+				from: 'andrew688k',
+				text: 'Second 3D concert PLEASE I wanna be there for one im on my knees',
+			},
+			{
+				from: 'andrew688k',
+				text: 'Hi there have you met this brand new vtuber Kora Aurora (0 connection to another kora btw)',
 			},
 		]
 	}

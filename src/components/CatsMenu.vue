@@ -18,7 +18,8 @@
 		<h1>{{ gameState.allCatsFound.value ? 'All Cats Found!' : 'Find Hidden Cats to get Gatcha Pulls!' }}</h1>
 
 		<!-- loop to show cat menu icons -->
-		<div class="catMenuIcons">
+		<!-- levels with lots of cats (2026 has 18) use smaller icons, 4 per row, so the menu still fits on screen -->
+		<div class="catMenuIcons" :class="{ compact: gameState.foundCats.value.length > 12 }">
 			<HiddenCatIcon
 				v-for="cat in gameState.foundCats.value"
 				:key="cat.id+cat.found"
@@ -61,5 +62,14 @@ const props = defineProps({
 		font-size: 24px;
 		margin: 0px;
 	}// h1
+
+	// smaller icons so 4 fit per row (430px inner width / 4)
+	.catMenuIcons.compact {
+		:deep(.iconBox) {
+			width: 80px;
+			height: 80px;
+			margin: 9px;
+		}
+	}// .catMenuIcons.compact
 
 </style>
