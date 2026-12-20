@@ -9,6 +9,10 @@
 	applies them to whichever year is loaded (years without a normal map are left alone).
 
 	Once the values look right, bake them into NORMAL_MAP_DEFAULTS below.
+
+	2024 and 2025 got the same scratch map added to their GLBs on 2026-12-20 (glass UVs copied
+	from 2026, which has the same glass mesh; base UVs scaled to 2026's texel density), so
+	these settings apply to every year.
 */
 
 // vue
@@ -18,11 +22,11 @@ import { reactive, watch } from 'vue';
 const STORAGE_KEY = 'normalMapSettings_v1';
 
 // one set of knobs per material
-function knobs(strength) {
+function knobs(strength, repeat = 1) {
 	return {
 		strength,		// multiplies the normal strength exported from Blender (0 = flat)
-		repeatX: 1,		// texture repeats across U (on top of the model's own UVs)
-		repeatY: 1,		// texture repeats across V
+		repeatX: repeat,	// texture repeats across U (on top of the model's own UVs)
+		repeatY: repeat,	// texture repeats across V
 		offsetX: 0,		// slide along U (texture widths)
 		offsetY: 0,		// slide along V
 		rotation: 0,	// degrees, around the texture's center
@@ -31,7 +35,7 @@ function knobs(strength) {
 
 // the defaults (also what a fresh visitor gets)
 export const NORMAL_MAP_DEFAULTS = Object.freeze({
-	glass: Object.freeze(knobs(1)),
+	glass: Object.freeze(knobs(0.15, 2.2)),	// Greg's numbers, 2026-12-20
 	base: Object.freeze(knobs(4)),
 });
 
