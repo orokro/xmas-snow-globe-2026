@@ -55,6 +55,9 @@ export const PULL_PAN_DEFAULTS = Object.freeze({
 	// peak rumble intensity, reached half way between start and end (1 = default strength)
 	rumbleIntensity: 1,
 
+	// how hard the rumble stirs up the snow (per frame, scaled by the rumble's strength; 0 = off)
+	snowStir: 0.04,
+
 	// the song time (s) of the 'ding' the capsule opening should land on.
 	// The camera budget is derived from this, see cameraBudget() below.
 	dingTime: 8.95,

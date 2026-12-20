@@ -12,12 +12,13 @@
 <template>
 
 	<!-- outer box we'll use to build the button inside of -->
+	<!-- both buttons zip off screen while a pull is playing (gatchaEnabled goes false) -->
 	<div
 		class="gatchaButtonBox"
 		:class="{
 			'multi': isMulti,
 			'noPullsLeft': !isMulti && gameState.gatchaPulls.value === 0,
-			'gatchaEnabled': isMulti ? canMultiPull : gameState.gatchaUnlocked.value
+			'gatchaEnabled': !gameState.doingPull.value && (isMulti ? canMultiPull : gameState.gatchaUnlocked.value)
 		}"
 		:title="isMulti ? `Spend ${pullSize} pulls at once!` : 'Lets gooooooooo!'"
 		@click="onClick"

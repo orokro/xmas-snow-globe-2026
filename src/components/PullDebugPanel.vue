@@ -86,6 +86,12 @@
 			</div>
 
 			<div class="row">
+				<label>Snow stir</label>
+				<input type="range" min="0" max="0.2" step="0.005" v-model.number="s.snowStir" />
+				<span>{{ s.snowStir.toFixed(3) }}</span>
+			</div>
+
+			<div class="row">
 				<label>Ding (song time)</label>
 				<input type="range" min="6" max="11" step="0.05" v-model.number="s.dingTime" />
 				<span>{{ s.dingTime.toFixed(2) }}s → {{ budget.toFixed(2) }}s camera</span>

@@ -700,6 +700,10 @@ class PullPanAnimator {
 			const x = (elapsed - from) / (to - from);
 			const env = THREE.MathUtils.smoothstep(Math.min(x, 1 - x) * 2, 0, 1);
 			this.applyRumble(cam, elapsed, env * pullPanSettings.rumbleIntensity, phases);
+
+			// shake the snow up along with the camera
+			if (this.threeScene.particleSystem && pullPanSettings.snowStir > 0)
+				this.threeScene.particleSystem.stirUpParticles(env * pullPanSettings.rumbleIntensity * pullPanSettings.snowStir);
 			return true;
 		};
 		this.threeScene.cameraShake = shake;
