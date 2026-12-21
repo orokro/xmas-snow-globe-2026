@@ -364,6 +364,9 @@ export default class ThreeScene {
 		gatchaHoleMaterial.envMap = null;
 		gatchaHoleMaterial.roughness = 10;
 		gatchaHoleMaterial.envMapIntensity = 0;
+		// v009's export left this material empty (glTF default = white & metallic), so force it black
+		gatchaHoleMaterial.color?.setRGB(0, 0, 0);
+		gatchaHoleMaterial.metalness = 0;
 
 		// get the glass material of the globe
 		const globeGlassMaterial = this.$('#GlobeGlass').material;
