@@ -18,7 +18,41 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SnowGlobeParticleSystem } from './SnowGlobeParticleSystem.js';
 import { SharpenPass, DEFAULT_SHARPEN } from './SharpenPass.js';
 import { normalMapSettings } from './NormalMapSettings.js';
-import { lightingSettings } from './LightingSettings.js';
+import { lightingSettings, sceneMaterials, materialBaseName } from './LightingSettings.js';
+
+// "snow lift": adds glow to near-white, low-saturation pixels of the materials picked in
+// LightingSettings.snowLiftMaterials (see LightingSettings.js). The strength/threshold uniforms are
+// shared by every patched material; each material also gets its own on/off uniform, so ticking a
+// material in the panel doesn't need a shader recompile.
+const snowLiftUniforms = {
+	uSnowLift: { value: 0 },
+	uSnowThreshold: { value: 0.45 },
+	uSnowMaxSat: { value: 0.25 },
+};
+function patchSnowLift(mat) {
+	mat.userData.snowLiftPatched = true;
+	mat.userData.snowLiftOn = { value: 0 };
+	mat.onBeforeCompile = (shader) => {
+		Object.assign(shader.uniforms, snowLiftUniforms, { uSnowOn: mat.userData.snowLiftOn });
+		shader.fragmentShader = shader.fragmentShader
+			.replace('#include <common>', `#include <common>
+				uniform float uSnowLift;
+				uniform float uSnowThreshold;
+				uniform float uSnowMaxSat;
+				uniform float uSnowOn;`)
+			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+				if (uSnowLift > 0.0 && uSnowOn > 0.5) {
+					float slMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+					float slMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+					float slSat = slMax > 0.0 ? (slMax - slMin) / slMax : 0.0;
+					float slLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+					float slMask = smoothstep(uSnowThreshold, 1.0, slLum) * (1.0 - smoothstep(uSnowMaxSat * 0.5, uSnowMaxSat, slSat));
+					totalEmissiveRadiance += diffuseColor.rgb * slMask * uSnowLift;
+				}`);
+	};
+	mat.customProgramCacheKey = () => 'snowLift';
+	mat.needsUpdate = true;
+}
 import { watch } from 'vue';
 
 // make ThreeJS Scene class
@@ -453,8 +487,16 @@ export default class ThreeScene {
 		const toneMaps = [THREE.NoToneMapping, THREE.LinearToneMapping, THREE.ReinhardToneMapping, THREE.CineonToneMapping, THREE.ACESFilmicToneMapping];
 		this.renderer.toneMapping = toneMaps[s.toneMapping] ?? THREE.NoToneMapping;
 		this.renderer.toneMappingExposure = s.exposure;
-		if (this.sharpen)
+		if (this.sharpen) {
 			this.sharpen.setToneMapping(s.toneMapping, s.exposure);
+			this.sharpen.setAO(s.aoStrength, s.aoRadius, s.aoMaxDistance);
+			this.sharpen.aoPass.skipMaterials = new Set(s.aoSkipMaterials);
+		}
+
+		// snow lift uniforms (shared by every patched material, so this updates them all at once)
+		snowLiftUniforms.uSnowLift.value = s.snowLift;
+		snowLiftUniforms.uSnowThreshold.value = s.snowThreshold;
+		snowLiftUniforms.uSnowMaxSat.value = s.snowMaxSaturation;
 
 		if (this.ambientLight)
 			this.ambientLight.intensity = s.ambient;
@@ -466,11 +508,23 @@ export default class ThreeScene {
 		if (baseMat)
 			baseMat.roughness = 1 - s.baseSmoothness;
 
+		const snowSet = new Set(s.snowLiftMaterials);
+		const names = new Set();
+
 		this.gltfScene.scene.traverse(obj => {
 			if (!obj.isMesh || !obj.material) return;
 
 			// reflection strength: scale each material's own strength (remember it the first time)
 			const mat = obj.userData.litMaterial || obj.material;
+
+			// snow lift: patch every lit, solid material once (the glass & cutouts are skipped)
+			if (mat.isMeshStandardMaterial && !mat.transparent) {
+				if (!mat.userData.snowLiftPatched)
+					patchSnowLift(mat);
+				mat.userData.snowLiftOn.value = snowSet.has(materialBaseName(mat.name)) ? 1 : 0;
+				if (!/^avatar/i.test(mat.name))
+					names.add(materialBaseName(mat.name));
+			}
 			if (mat.userData.baseEnvIntensity === undefined)
 				mat.userData.baseEnvIntensity = mat.envMapIntensity ?? 1;
 			mat.envMapIntensity = mat.userData.baseEnvIntensity * s.envIntensity;
@@ -488,6 +542,9 @@ export default class ThreeScene {
 				}
 			}
 		});
+
+		// for the panel's material lists (snow lift / no AO)
+		sceneMaterials.names = [...names].sort((a, b) => a.localeCompare(b));
 	}
 
 

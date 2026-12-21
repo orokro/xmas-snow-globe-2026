@@ -79,6 +79,57 @@
 				<input type="color" v-model="s.vignetteColor" />
 			</div>
 
+			<div class="section">Snow lift</div>
+			<div class="row">
+				<label>Snow lift</label>
+				<input type="range" min="0" max="1.5" step="0.01" v-model.number="s.snowLift" />
+				<input type="number" step="0.01" v-model.number="s.snowLift" />
+			</div>
+			<div class="row" :class="{ dim: s.snowLift === 0 }">
+				<label>Brightness from</label>
+				<input type="range" min="0" max="1" step="0.01" v-model.number="s.snowThreshold" />
+				<input type="number" step="0.01" v-model.number="s.snowThreshold" />
+			</div>
+			<div class="row" :class="{ dim: s.snowLift === 0 }">
+				<label>Max colour</label>
+				<input type="range" min="0.01" max="1" step="0.01" v-model.number="s.snowMaxSaturation" />
+				<input type="number" step="0.01" v-model.number="s.snowMaxSaturation" />
+			</div>
+
+			<div class="section">Ambient occlusion (experimental)</div>
+			<div class="row">
+				<label>AO strength</label>
+				<input type="range" min="0" max="1" step="0.01" v-model.number="s.aoStrength" />
+				<input type="number" step="0.01" v-model.number="s.aoStrength" />
+			</div>
+			<div class="row" :class="{ dim: s.aoStrength === 0 }">
+				<label>AO radius</label>
+				<input type="range" min="0.01" max="1" step="0.01" v-model.number="s.aoRadius" />
+				<input type="number" step="0.01" v-model.number="s.aoRadius" />
+			</div>
+			<div class="row" :class="{ dim: s.aoStrength === 0 }">
+				<label>AO max distance</label>
+				<input type="range" min="0.01" max="1" step="0.01" v-model.number="s.aoMaxDistance" />
+				<input type="number" step="0.01" v-model.number="s.aoMaxDistance" />
+			</div>
+
+			<div class="section">Materials <span class="hint">(this year's; names shared across years)</span></div>
+			<div class="row">
+				<input class="filter" type="text" placeholder="filter..." v-model="matFilter" />
+			</div>
+			<div class="matList">
+				<div class="matRow head">
+					<span>material</span>
+					<span title="gets snow lift">snow</span>
+					<span title="AO leaves it alone">no AO</span>
+				</div>
+				<div v-for="name in shownMaterials" :key="name" class="matRow">
+					<span class="matName" :title="name">{{ name }}</span>
+					<input type="checkbox" :checked="s.snowLiftMaterials.includes(name)" @change="toggle('snowLiftMaterials', name)" />
+					<input type="checkbox" :checked="s.aoSkipMaterials.includes(name)" @change="toggle('aoSkipMaterials', name)" />
+				</div>
+			</div>
+
 			<div class="row">
 				<label>Avatars unlit</label>
 				<input type="checkbox" v-model="s.avatarsUnlit" />
@@ -98,7 +149,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
 // app
-import { lightingSettings, resetLightingSettings, HDRI_OPTIONS, TONE_MAPPING_OPTIONS } from '../classes/LightingSettings';
+import { lightingSettings, resetLightingSettings, sceneMaterials, HDRI_OPTIONS, TONE_MAPPING_OPTIONS } from '../classes/LightingSettings';
 
 // short name for the template
 const s = lightingSettings;
@@ -106,6 +157,20 @@ const s = lightingSettings;
 // hidden unless ?lightdebug is in the URL, or toggled with ]
 const visible = ref(new URLSearchParams(window.location.search).has('lightdebug'));
 const collapsed = ref(false);
+
+// material list (alphabetical), filtered by the search box
+const matFilter = ref('');
+const shownMaterials = computed(() => {
+	const f = matFilter.value.trim().toLowerCase();
+	return sceneMaterials.names.filter(n => !f || n.toLowerCase().includes(f));
+});
+function toggle(key, name) {
+	const list = s[key];
+	const i = list.indexOf(name);
+	if (i >= 0) list.splice(i, 1);
+	else list.push(name);
+	list.sort((a, b) => a.localeCompare(b));
+}
 
 // the numbers to send back
 const valuesText = computed(() => JSON.stringify(s, null, 1));
@@ -157,6 +222,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 			cursor: pointer;
 		}
 
+		.section {
+			margin-top: 8px;
+			border-top: 1px solid rgba(255, 255, 255, 0.25);
+			padding-top: 4px;
+			font-weight: bold;
+		}
+
 		.row {
 			display: flex;
 			align-items: center;
@@ -169,6 +241,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 			&.dim { opacity: 0.45; }
 			&.buttons { justify-content: flex-end; margin-top: 8px; }
+		}
+
+		.hint { font-weight: normal; opacity: 0.6; }
+		.filter { flex: 1; font: inherit; }
+
+		.matList {
+			max-height: 220px;
+			overflow-y: auto;
+			border: 1px solid rgba(255, 255, 255, 0.2);
+			padding: 2px 4px;
+		}
+		.matRow {
+			display: grid;
+			grid-template-columns: 1fr 44px 44px;
+			align-items: center;
+			&:hover { background: rgba(255, 255, 255, 0.08); }
+			&.head { opacity: 0.6; position: sticky; top: 0; background: #222; }
+			input { justify-self: center; margin: 1px; }
+			.matName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		}
 
 		.values {

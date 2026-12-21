@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { AOPass } from './AOPass.js';
 
 // default strength of the sharpen filter (0 = off)
 export const DEFAULT_SHARPEN = 0.35;
@@ -109,6 +110,12 @@ export class SharpenPass {
 		this.renderPass = new RenderPass(scene, camera);
 		this.composer.addPass(this.renderPass);
 
+		// optional ambient occlusion (off until setAO turns it on), see AOPass.js
+		const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+		this.aoPass = new AOPass(scene, camera || new THREE.PerspectiveCamera(), size.x, size.y);
+		this.aoPass.enabled = false;
+		this.composer.addPass(this.aoPass);
+
 		this.sharpenPass = new ShaderPass(SharpenShader);
 		this.sharpenPass.uniforms.amount.value = amount;
 		this.sharpenPass.material.toneMapped = false;	// we tone map ourselves, don't let three.js inject its own
@@ -120,6 +127,14 @@ export class SharpenPass {
 	// strength of the filter
 	set amount(v) { this.sharpenPass.uniforms.amount.value = v; }
 	get amount() { return this.sharpenPass.uniforms.amount.value; }
+
+	// ambient occlusion knobs (strength 0 = off)
+	setAO(strength, radius, maxDistance) {
+		this.aoPass.enabled = strength > 0;
+		this.aoPass.strength = strength;
+		this.aoPass.radius = radius;
+		this.aoPass.maxDistanceUnits = maxDistance;
+	}
 
 	// tone mapping mode (see the shader) & exposure
 	setToneMapping(mode, exposure) {
@@ -142,6 +157,8 @@ export class SharpenPass {
 	render(scene, camera) {
 		this.renderPass.scene = scene;
 		this.renderPass.camera = camera;
+		this.aoPass.scene = scene;
+		this.aoPass.camera = camera;
 		this.composer.render();
 	}
 }
