@@ -25,6 +25,7 @@ import { lightingSettings, sceneMaterials, materialBaseName } from './LightingSe
 // shared by every patched material; each material also gets its own on/off uniform, so ticking a
 // material in the panel doesn't need a shader recompile.
 const snowLiftUniforms = {
+	uCelBands: { value: 0 },	// cel shading light bands (0 = off), see LightingSettings.celBands
 	uSnowLift: { value: 0 },
 	uSnowThreshold: { value: 0.45 },
 	uSnowMaxSat: { value: 0.25 },
@@ -39,7 +40,17 @@ function patchSnowLift(mat) {
 				uniform float uSnowLift;
 				uniform float uSnowThreshold;
 				uniform float uSnowMaxSat;
-				uniform float uSnowOn;`)
+				uniform float uSnowOn;
+				uniform float uCelBands;`)
+			.replace('#include <opaque_fragment>', `
+				if (uCelBands > 0.5) {
+					// cel shading: how lit this pixel is relative to its own colour, snapped into bands
+					float celBase = max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+					float celLit = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) / celBase;
+					float celBand = max(floor(celLit * uCelBands + 0.5), 1.0) / uCelBands;
+					outgoingLight = diffuseColor.rgb * celBand;
+				}
+				#include <opaque_fragment>`)
 			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 				if (uSnowLift > 0.0 && uSnowOn > 0.5) {
 					float slMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
@@ -110,10 +121,11 @@ export default class ThreeScene {
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
 		this.renderer.setClearColor(0x000000, 0);
 
-		// post FX sharpen filter (?sharpen=0 in the URL turns it off)
+		// post FX chain (SharpenPass.js): tone mapping, sharpen & the opt-in extras.
+		// ?sharpen=N in the URL overrides the panel's sharpen amount
 		const sharpenParam = parseFloat(new URLSearchParams(window.location.search).get('sharpen'));
-		const sharpenAmount = isNaN(sharpenParam) ? DEFAULT_SHARPEN : sharpenParam;
-		this.sharpen = sharpenAmount > 0 ? new SharpenPass(this.renderer, this.scene, null, sharpenAmount) : null;
+		this.sharpenOverride = isNaN(sharpenParam) ? null : sharpenParam;
+		this.sharpen = new SharpenPass(this.renderer, this.scene, null, this.sharpenOverride ?? lightingSettings.sharpen ?? DEFAULT_SHARPEN);
 
 		// Cameras
 		this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -491,9 +503,16 @@ export default class ThreeScene {
 			this.sharpen.setToneMapping(s.toneMapping, s.exposure);
 			this.sharpen.setAO(s.aoStrength, s.aoRadius, s.aoMaxDistance);
 			this.sharpen.aoPass.skipMaterials = new Set(s.aoSkipMaterials);
+			this.sharpen.amount = this.sharpenOverride ?? s.sharpen;
+			this.sharpen.setMSAA(s.msaa);
+			this.sharpen.setGrade(s.gradeContrast, s.gradeSaturation, s.gradeWarmth, s.gradeBrightness);
+			this.sharpen.setBloom(s.bloomStrength, s.bloomRadius, s.bloomThreshold);
+			this.sharpen.setInk(s.inkStrength, s.inkThreshold);
+			this.sharpen.setDOF(s.dofAperture, s.dofMaxBlur, this.globeCenter, s.dofFocusOffset);
 		}
 
 		// snow lift uniforms (shared by every patched material, so this updates them all at once)
+		snowLiftUniforms.uCelBands.value = s.celBands;
 		snowLiftUniforms.uSnowLift.value = s.snowLift;
 		snowLiftUniforms.uSnowThreshold.value = s.snowThreshold;
 		snowLiftUniforms.uSnowMaxSat.value = s.snowMaxSaturation;
@@ -502,6 +521,8 @@ export default class ThreeScene {
 			this.ambientLight.intensity = s.ambient;
 
 		if (!this.gltfScene) return;
+
+		this.applySunAndGlass(s);
 
 		// plastic globe base smoothness
 		const baseMat = this.$('#GlobeBase')?.children?.[0]?.material;
@@ -518,7 +539,7 @@ export default class ThreeScene {
 			const mat = obj.userData.litMaterial || obj.material;
 
 			// snow lift: patch every lit, solid material once (the glass & cutouts are skipped)
-			if (mat.isMeshStandardMaterial && !mat.transparent) {
+			if (mat.isMeshStandardMaterial && !mat.transparent && !(mat.transmission > 0)) {
 				if (!mat.userData.snowLiftPatched)
 					patchSnowLift(mat);
 				mat.userData.snowLiftOn.value = snowSet.has(materialBaseName(mat.name)) ? 1 : 0;
@@ -527,7 +548,8 @@ export default class ThreeScene {
 			}
 			if (mat.userData.baseEnvIntensity === undefined)
 				mat.userData.baseEnvIntensity = mat.envMapIntensity ?? 1;
-			mat.envMapIntensity = mat.userData.baseEnvIntensity * s.envIntensity;
+			if (!mat.userData.skipEnvKnob)
+				mat.envMapIntensity = mat.userData.baseEnvIntensity * s.envIntensity;
 
 			// avatar pictures: swap to an unlit material showing the same picture, or back
 			if (/^avatar/i.test(mat.name)) {
@@ -545,6 +567,115 @@ export default class ThreeScene {
 
 		// for the panel's material lists (snow lift / no AO)
 		sceneMaterials.names = [...names].sort((a, b) => a.localeCompare(b));
+	}
+
+
+	/**
+	 * The opt-in sun (directional light + soft shadows) and the globe glass knobs
+	 * (see LightingSettings.js). With the sun at 0 there's no light and shadow maps are switched off.
+	 */
+	applySunAndGlass(s){
+
+		// centre & size of the globe (used for the sun, its shadow box and depth of field focus)
+		const glass = this.$('#GlobeGlass');
+		if (glass && this._globeFor !== this.gltfScene) {
+			this._globeFor = this.gltfScene;
+			const box = new THREE.Box3().setFromObject(glass);
+			this.globeCenter = box.getCenter(new THREE.Vector3());
+			this.globeRadius = box.getSize(new THREE.Vector3()).length() / 2;
+			if (this.sharpen) this.sharpen.dofPass.focusPoint.copy(this.globeCenter);
+
+			// which meshes cast / receive shadows (never the glass, capsule or other see-through bits)
+			this.gltfScene.scene.traverse(obj => {
+				if (!obj.isMesh || !obj.material) return;
+				const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+				const seeThrough = mats.some(m => m.transparent) || obj === glass || obj.userData?.name === '#Capsule';
+				obj.castShadow = !seeThrough;
+				obj.receiveShadow = !seeThrough;
+			});
+		}
+		const center = this.globeCenter || new THREE.Vector3();
+		const radius = this.globeRadius || 1.5;
+
+		// --- sun ---
+		const sunOn = s.sunStrength > 0;
+		if (sunOn && !this.sunLight) {
+			this.sunLight = new THREE.DirectionalLight(0xffffff, 0);
+			this.sunLight.castShadow = true;
+			this.sunLight.shadow.mapSize.set(2048, 2048);
+			this.sunLight.shadow.bias = -0.0005;
+			this.sunLight.shadow.normalBias = 0.01;
+			this.scene.add(this.sunLight, this.sunLight.target);
+		}
+		if (this.sunLight) {
+			this.sunLight.visible = sunOn;
+			this.sunLight.intensity = s.sunStrength;
+			this.sunLight.color.set(s.sunColor);
+			const az = THREE.MathUtils.degToRad(s.sunAzimuth), el = THREE.MathUtils.degToRad(s.sunElevation);
+			const dist = radius * 3;
+			this.sunLight.position.set(
+				center.x + Math.cos(el) * Math.sin(az) * dist,
+				center.y + Math.sin(el) * dist,
+				center.z + Math.cos(el) * Math.cos(az) * dist);
+			this.sunLight.target.position.copy(center);
+			const cam = this.sunLight.shadow.camera;
+			cam.left = cam.bottom = -radius;
+			cam.right = cam.top = radius;
+			cam.near = 0.1;
+			cam.far = dist + radius * 2;
+			cam.updateProjectionMatrix();
+			this.sunLight.shadow.radius = s.shadowSoftness;
+		}
+		if (this.renderer.shadowMap.enabled !== sunOn) {
+			this.renderer.shadowMap.enabled = sunOn;
+			this.renderer.shadowMap.type = THREE.PCFShadowMap;	// PCF so shadowSoftness (radius) works
+			this.scene.traverse(obj => {
+				const mats = obj.material ? (Array.isArray(obj.material) ? obj.material : [obj.material]) : [];
+				mats.forEach(m => m.needsUpdate = true);
+			});
+		}
+
+		// --- glass ---
+		if (!glass) return;
+		if (!glass.userData.standardGlass)
+			glass.userData.standardGlass = glass.material;
+		const std = glass.userData.standardGlass;
+
+		if (s.glassRefraction) {
+			if (!glass.userData.physicalGlass) {
+				// real refraction: same look, but light passes through (three renders the scene behind it into a texture)
+				const phys = new THREE.MeshPhysicalMaterial({
+					name: std.name,
+					color: 0xffffff,
+					metalness: 0,
+					roughness: 0,
+					transmission: 1,
+					envMap: std.envMap,
+					normalMap: std.normalMap,
+					normalScale: std.normalScale.clone(),
+				});
+				phys.userData.normalMapOriginalScale = std.userData.normalMapOriginalScale;
+				// the standard glass needs a big reflection boost (it's nearly black & 17% opaque);
+				// physical glass gets its reflections from fresnel, so it starts at a normal strength
+				phys.userData.baseEnvIntensity = 1;
+				glass.userData.physicalGlass = phys;
+			}
+			const phys = glass.userData.physicalGlass;
+			phys.envMap = std.envMap;
+			phys.thickness = s.glassThickness;
+			phys.ior = s.glassIOR;
+			glass.material = phys;
+		}
+		else {
+			glass.material = std;
+		}
+
+		// glass reflections on top of the general Reflections knob
+		const gm = glass.material;
+		if (gm.userData.baseEnvIntensity === undefined)
+			gm.userData.baseEnvIntensity = gm.envMapIntensity ?? 1;
+		gm.envMapIntensity = gm.userData.baseEnvIntensity * s.envIntensity * s.glassReflections;
+		gm.userData.skipEnvKnob = true;
 	}
 
 

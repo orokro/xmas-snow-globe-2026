@@ -31,13 +31,14 @@
 		<div class="row row_4 creditsRow">
 			<span @click="showCredits">Credits</span>
 		</div>
+
+		<CreditsRoll :open="creditsOpen" @close="creditsOpen = false" />
 	</div>
 </template>
 
 <script setup>
 import { ref } from 'vue';
-// UPDATE: Import levels instead of the old flat array
-import { levels } from '@/classes/Data';
+import CreditsRoll from './CreditsRoll.vue';
 
 const props = defineProps({
 	modalManager: Object,
@@ -61,57 +62,10 @@ function updateMute() {
 	}
 }
 
+// credits roll (CreditsRoll.vue, covers every year)
+const creditsOpen = ref(false);
 const showCredits = () => {
-	const css = '<style>.inlineStyle { text-align: left; padding: 10px 30px; } .inlineStyle a { color: white; }</style>';
-
-	let modalHTML = `
-		<div class="inlineStyle"><small><small>
-			A game by Greg Miller (Orokro/RlySrsBiz)<br><br>
-			<a href="http://gmiller.net" target="_blank">gmiller.net</a><br>
-			<a href="https://x.com/RlySrsBiz" target="_blank">@RlySrsBiz</a>
-		</small></small></div>
-	` + css;
-	props.modalManager.showModal(modalHTML, 'Programming & 3D Modeling');
-
-	modalHTML = `
-		<div class="inlineStyle"><small><small>
-			Music by ZbotZero<br><br>
-			<a href="https://discord.com/invite/yZyNufZcAh" target="_blank">Discord Server</a><br>
-			<a href="https://soundcloud.com/zbotzero" target="_blank">SoundCloud</a><br>
-			<a href="https://www.youtube.com/@ZbotZero" target="_blank">YouTube</a><br>
-		</small></small></div>
-	` + css;
-	props.modalManager.showModal(modalHTML, 'Music');
-
-	modalHTML = `
-		<div class="inlineStyle"><small><small>
-			2D/3D Assets modeled by Greg Miller<br>
-			Additional models from Free3D & Sketchfab.<br>
-		</small></small></div>
-	` + css;
-	props.modalManager.showModal(modalHTML, 'Additional Art');
-
-	// --- NEW DYNAMIC LOGIC ---
-	// 1. Get all levels
-	// 2. Map them to their quotes arrays
-	// 3. Flatten into one big array of quotes
-	const allQuotes = Object.values(levels).flatMap(level => level.quotes);
-
-	// 4. Extract unique authors
-	const froms = allQuotes
-		.map(quote => quote.from)
-		.filter((v, i, a) => a.indexOf(v) === i); // Unique filter
-
-	const fromsStr = froms.join(', ');
-	// -------------------------
-
-	modalHTML = `
-		<div class="inlineStyle"><small><small>
-			Thanks to everyone who contributed quotes:<br>
-			<small><small>${fromsStr}</small></small>
-		</small></small></div>
-	` + css;
-	props.modalManager.showModal(modalHTML, 'Contributions');
+	creditsOpen.value = true;
 };
 </script>
 

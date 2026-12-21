@@ -113,6 +113,31 @@
 				<input type="number" step="0.01" v-model.number="s.aoMaxDistance" />
 			</div>
 
+			<!-- opt-in extras: each group is off until its first knob is turned up -->
+			<template v-for="g in EXTRA_GROUPS" :key="g.title">
+				<div class="section">{{ g.title }} <span class="hint">{{ g.hint }}</span></div>
+				<template v-for="k in g.knobs" :key="k.key">
+					<div class="row" :class="{ dim: k.dimUnless && !k.dimUnless(s) }">
+						<label>{{ k.label }}</label>
+						<template v-if="k.type === 'select'">
+							<select v-model.number="s[k.key]">
+								<option v-for="o in k.options" :key="o.v" :value="o.v">{{ o.t }}</option>
+							</select>
+						</template>
+						<template v-else-if="k.type === 'check'">
+							<input type="checkbox" v-model="s[k.key]" />
+						</template>
+						<template v-else-if="k.type === 'color'">
+							<input type="color" v-model="s[k.key]" />
+						</template>
+						<template v-else>
+							<input type="range" :min="k.min" :max="k.max" :step="k.step" v-model.number="s[k.key]" />
+							<input type="number" :step="k.step" v-model.number="s[k.key]" />
+						</template>
+					</div>
+				</template>
+			</template>
+
 			<div class="section">Materials <span class="hint">(this year's; names shared across years)</span></div>
 			<div class="row">
 				<input class="filter" type="text" placeholder="filter..." v-model="matFilter" />
@@ -137,8 +162,17 @@
 
 			<div class="row buttons">
 				<button @click="copyValues">{{ copied ? 'Copied!' : 'Copy values' }}</button>
+				<button @click="pasteValues">Paste values</button>
 				<button @click="resetLightingSettings()">Reset</button>
 			</div>
+			<div v-if="pasteBoxOpen" class="pasteBox">
+				<textarea ref="pasteArea" v-model="pasteText" placeholder="paste the JSON here (Ctrl+V)" rows="6"></textarea>
+				<div class="row buttons">
+					<button @click="applyPasted(pasteText)">Apply</button>
+					<button @click="pasteBoxOpen = false">Cancel</button>
+				</div>
+			</div>
+			<div v-if="pasteMsg" class="pasteMsg" :class="{ bad: pasteBad }">{{ pasteMsg }}</div>
 			<pre class="values">{{ valuesText }}</pre>
 		</div>
 	</div>
@@ -146,10 +180,10 @@
 <script setup>
 
 // vue
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
 // app
-import { lightingSettings, resetLightingSettings, sceneMaterials, HDRI_OPTIONS, TONE_MAPPING_OPTIONS } from '../classes/LightingSettings';
+import { lightingSettings, resetLightingSettings, applyLightingJSON, sceneMaterials, HDRI_OPTIONS, TONE_MAPPING_OPTIONS } from '../classes/LightingSettings';
 
 // short name for the template
 const s = lightingSettings;
@@ -157,6 +191,49 @@ const s = lightingSettings;
 // hidden unless ?lightdebug is in the URL, or toggled with ]
 const visible = ref(new URLSearchParams(window.location.search).has('lightdebug'));
 const collapsed = ref(false);
+
+// the opt-in extras, drawn by the v-for above (keys are in LightingSettings.js)
+const sunOn = st => st.sunStrength > 0;
+const EXTRA_GROUPS = [
+	{ title: 'Quality', hint: '', knobs: [
+		{ key: 'sharpen', label: 'Sharpen', min: 0, max: 1.5, step: 0.01 },
+		{ key: 'msaa', label: 'Anti-aliasing', type: 'select', options: [{ v: 0, t: 'Off' }, { v: 2, t: 'MSAA 2x' }, { v: 4, t: 'MSAA 4x' }, { v: 8, t: 'MSAA 8x' }] },
+	]},
+	{ title: 'Colour grade', hint: '(1 / 1 / 0 / 0 = off)', knobs: [
+		{ key: 'gradeContrast', label: 'Contrast', min: 0.5, max: 1.8, step: 0.01 },
+		{ key: 'gradeSaturation', label: 'Saturation', min: 0, max: 2, step: 0.01 },
+		{ key: 'gradeWarmth', label: 'Warmth', min: -1, max: 1, step: 0.01 },
+		{ key: 'gradeBrightness', label: 'Brightness', min: -0.3, max: 0.3, step: 0.005 },
+	]},
+	{ title: 'Sun & shadows', hint: '(strength 0 = off)', knobs: [
+		{ key: 'sunStrength', label: 'Sun strength', min: 0, max: 6, step: 0.05 },
+		{ key: 'sunAzimuth', label: 'Sun direction', min: 0, max: 360, step: 1, dimUnless: sunOn },
+		{ key: 'sunElevation', label: 'Sun height', min: 5, max: 90, step: 1, dimUnless: sunOn },
+		{ key: 'sunColor', label: 'Sun colour', type: 'color', dimUnless: sunOn },
+		{ key: 'shadowSoftness', label: 'Shadow softness', min: 0, max: 10, step: 0.1, dimUnless: sunOn },
+	]},
+	{ title: 'Glass', hint: '', knobs: [
+		{ key: 'glassReflections', label: 'Glass reflections', min: 0, max: 4, step: 0.05 },
+		{ key: 'glassRefraction', label: 'Refraction', type: 'check' },
+		{ key: 'glassThickness', label: 'Thickness', min: 0, max: 0.5, step: 0.005, dimUnless: st => st.glassRefraction },
+		{ key: 'glassIOR', label: 'IOR', min: 1, max: 2.3, step: 0.01, dimUnless: st => st.glassRefraction },
+	]},
+	{ title: 'Bloom', hint: '(strength 0 = off)', knobs: [
+		{ key: 'bloomStrength', label: 'Bloom strength', min: 0, max: 3, step: 0.01 },
+		{ key: 'bloomRadius', label: 'Bloom radius', min: 0, max: 1, step: 0.01, dimUnless: st => st.bloomStrength > 0 },
+		{ key: 'bloomThreshold', label: 'Bloom from', min: 0, max: 3, step: 0.01, dimUnless: st => st.bloomStrength > 0 },
+	]},
+	{ title: 'Depth of field', hint: '(aperture 0 = off)', knobs: [
+		{ key: 'dofAperture', label: 'Aperture', min: 0, max: 0.5, step: 0.005 },
+		{ key: 'dofMaxBlur', label: 'Max blur', min: 0, max: 0.05, step: 0.001, dimUnless: st => st.dofAperture > 0 },
+		{ key: 'dofFocusOffset', label: 'Focus offset', min: -2, max: 2, step: 0.01, dimUnless: st => st.dofAperture > 0 },
+	]},
+	{ title: 'Cel shading', hint: '(0 = off)', knobs: [
+		{ key: 'celBands', label: 'Light bands', min: 0, max: 8, step: 1 },
+		{ key: 'inkStrength', label: 'Ink outlines', min: 0, max: 1, step: 0.01 },
+		{ key: 'inkThreshold', label: 'Ink threshold', min: 0.02, max: 0.6, step: 0.01, dimUnless: st => st.inkStrength > 0 },
+	]},
+];
 
 // material list (alphabetical), filtered by the search box
 const matFilter = ref('');
@@ -183,8 +260,38 @@ async function copyValues() {
 	} catch (e) { /* clipboard blocked: the values are shown below the buttons */ }
 }
 
+// paste a JSON (e.g. one someone sent you) to try it: reads the clipboard, or if the browser won't
+// allow that, opens a box to paste into
+const pasteBoxOpen = ref(false);
+const pasteText = ref('');
+const pasteArea = ref(null);
+const pasteMsg = ref('');
+const pasteBad = ref(false);
+function applyPasted(text) {
+	try {
+		const n = applyLightingJSON(text);
+		pasteMsg.value = `Applied ${n} setting${n === 1 ? '' : 's'}.`;
+		pasteBad.value = n === 0;
+		pasteBoxOpen.value = false;
+		pasteText.value = '';
+	} catch (e) {
+		pasteMsg.value = `Couldn't read that JSON: ${e.message}`;
+		pasteBad.value = true;
+	}
+	setTimeout(() => pasteMsg.value = '', 4000);
+}
+async function pasteValues() {
+	try {
+		applyPasted(await navigator.clipboard.readText());
+	} catch (e) {
+		pasteBoxOpen.value = true;
+		nextTick(() => pasteArea.value?.focus());
+	}
+}
+
 // the ] toggle only works in dev (npm run dev); shared builds need ?lightdebug
 function onKey(e) {
+	if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
 	if (import.meta.env.DEV && e.key === ']' && !e.repeat)
 		visible.value = !visible.value;
 }
@@ -261,6 +368,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 			input { justify-self: center; margin: 1px; }
 			.matName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		}
+
+		.pasteBox textarea { width: 100%; box-sizing: border-box; font: inherit; }
+		.pasteMsg { margin-top: 4px; color: #7f7; &.bad { color: #f88; } }
 
 		.values {
 			margin: 6px 0 0;

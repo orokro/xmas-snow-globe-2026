@@ -32,6 +32,7 @@ export const TONE_MAPPING_OPTIONS = Object.freeze([
 	{ id: 2, label: 'Reinhard' },
 	{ id: 3, label: 'Cineon' },
 	{ id: 4, label: 'ACES Filmic' },
+	{ id: 5, label: 'AgX (Blender 4 default)' },
 ]);
 
 // the defaults (also what a fresh visitor gets): Greg's picks from 2026-12-20 (snow lift & AO 2026-12-21).
@@ -65,6 +66,45 @@ export const LIGHTING_DEFAULTS = Object.freeze({
 	aoMaxDistance: 0.4,	// ignore occluders further than this in depth (scene units, avoids dark halos)
 	// materials AO leaves alone & that don't cast AO (avatar pictures are always skipped too)
 	aoSkipMaterials: ['Standees'],
+
+	// ---- opt-in extras (2026-12-21). Each is off by default and costs nothing while off. ----
+
+	sharpen: 0.35,			// sharpen filter strength (0 = off; ?sharpen=N in the URL overrides it)
+	msaa: 0,				// anti-aliasing samples: 0 (off), 2, 4 or 8
+
+	// colour grade (applied after tone mapping; 1 / 1 / 0 / 0 = untouched)
+	gradeContrast: 1,
+	gradeSaturation: 1,
+	gradeWarmth: 0,			// - = cooler, + = warmer
+	gradeBrightness: 0,
+
+	// sun: a directional light with soft shadows (strength 0 = off: no light, no shadow maps)
+	sunStrength: 0,
+	sunAzimuth: 45,			// degrees around the globe
+	sunElevation: 55,		// degrees above the horizon
+	sunColor: '#fff2df',
+	shadowSoftness: 3,		// blur radius of the shadow edges
+
+	// globe glass
+	glassReflections: 1,	// multiplies the glass's reflection strength (on top of Reflections)
+	glassRefraction: false,	// real see-through refraction (MeshPhysicalMaterial transmission; heavier)
+	glassThickness: 0.02,	// more = stronger lens/magnifying effect
+	glassIOR: 1.5,
+
+	// bloom: glow around bright things (strength 0 = off)
+	bloomStrength: 0,
+	bloomRadius: 0.4,
+	bloomThreshold: 0.9,	// how bright (linear) something must be to glow
+
+	// depth of field: focuses on the globe's centre (aperture 0 = off)
+	dofAperture: 0,
+	dofMaxBlur: 0.01,
+	dofFocusOffset: 0,		// + moves the focus towards the camera, - away
+
+	// cel shading, just for fun: lighting in flat bands + ink outlines (0 = off for each)
+	celBands: 0,			// number of light bands (0 = off, 2-6 looks toon-ish)
+	inkStrength: 0,
+	inkThreshold: 0.15,		// lower = more lines
 });
 
 // load anything saved earlier
@@ -102,6 +142,28 @@ export function resetLightingSettings() {
 	Object.entries(LIGHTING_DEFAULTS).forEach(([k, v]) => {
 		lightingSettings[k] = Array.isArray(v) ? [...v] : v;
 	});
+}
+
+/**
+ * Applies settings from a JSON string (e.g. what "Copy values" puts on the clipboard).
+ * Unknown keys and values of the wrong type are ignored; keys left out keep their current value.
+ *
+ * @param {String} text - the JSON
+ * @returns {Number} how many settings were applied (throws on invalid JSON)
+ */
+export function applyLightingJSON(text) {
+	const data = JSON.parse(text);
+	if (!data || typeof data !== 'object' || Array.isArray(data))
+		throw new Error('expected a JSON object');
+	let count = 0;
+	Object.keys(LIGHTING_DEFAULTS).forEach(k => {
+		const v = data[k], d = LIGHTING_DEFAULTS[k];
+		if (v === undefined || typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) return;
+		if (k === 'hdri' && !HDRI_OPTIONS.find(h => h.file === v)) return;
+		lightingSettings[k] = Array.isArray(v) ? v.filter(x => typeof x === 'string') : v;
+		count++;
+	});
+	return count;
 }
 
 /**

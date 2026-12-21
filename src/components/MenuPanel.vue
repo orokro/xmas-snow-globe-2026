@@ -18,6 +18,7 @@
 		:class="{ isOpen: props.isOpen }"
 		:style="{
 			width: props.size + 'px',
+			maxWidth: `calc(100vw - ${props.position.left + 10}px)`,
 			top: props.position.top + 'px',
 			left: props.position.left + 'px'
 		}"
@@ -31,8 +32,13 @@
 			}"
 		></div>
 
-		<!-- said contents -->
-		<slot></slot>
+		<!-- said contents (scrolls when the screen is too short to fit them) -->
+		<div
+			class="menuScroll"
+			:style="{ maxHeight: `calc(100vh - ${props.position.top + 10}px)` }"
+		>
+			<slot></slot>
+		</div>
 
 	</div>
 
@@ -109,6 +115,19 @@ const props = defineProps({
 		// text settings
 		color: #EFEFEF;
 		font-size: 18px;
+
+		// the scrolling part: sits flush with the panel's edges, with the padding inside it so
+		// hover-zoomed icons have room before they'd get clipped by the scroll area
+		.menuScroll {
+			box-sizing: border-box;
+			margin: -20px;
+			padding: 20px;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+			&::after { content: ''; display: block; clear: both; }	// contain the floated icons
+		}
 
 		// the tab will be over-flowed on top around the icon
 		.tab {

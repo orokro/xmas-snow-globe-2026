@@ -111,7 +111,7 @@ export class AOPass extends SSAOPass {
 		this.scene.traverse(obj => {
 			if (!obj.isMesh || !obj.material) return;
 			const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-			if (mats.some(m => m.transparent || this.isSkipped(m)))
+			if (mats.some(m => m.transparent || m.transmission > 0 || this.isSkipped(m)))
 				obj.visible = false;
 		});
 	}
@@ -143,7 +143,7 @@ export class AOPass extends SSAOPass {
 			if (!obj.isMesh || !obj.material) return;
 			const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
 			changed.push([obj, obj.material, obj.visible]);
-			if (mats.some(m => m.transparent)) {
+			if (mats.some(m => m.transparent || m.transmission > 0)) {
 				obj.visible = false;
 				return;
 			}
