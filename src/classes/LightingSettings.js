@@ -105,6 +105,22 @@ export const LIGHTING_DEFAULTS = Object.freeze({
 	celBands: 0,			// number of light bands (0 = off, 2-6 looks toon-ish)
 	inkStrength: 0,
 	inkThreshold: 0.15,		// lower = more lines
+
+	// "anime" toon shading, Genshin / Honkai style (off by default). Uses the sun direction /
+	// height knobs for its light direction, even while the sun itself is off.
+	animeToon: false,
+	animeShadowColor: '#b47e95',	// shadows are tinted (warm purple-pink), not just darker
+	animeShadowStrength: 0.45,		// how strong the shadow tint is
+	animeThreshold: 0.5,			// where the light/shadow line falls (higher = more shadow)
+	animeSoftness: 0.04,			// how soft that line is (0 = razor sharp)
+	animeBrightness: 1,
+	animeRim: 0.35,					// rim light on the silhouette edges
+	animeRimWidth: 0.3,
+	animeSpec: 0.25,				// sharp stylised highlight
+	animeSpecSize: 0.04,
+	animeOcclusion: 0.3,			// keeps the scene's own dark areas (hole, under things, sun shadows); 0 = ignore them
+	animeOutline: 1,				// outline thickness (0 = no outlines)
+	animeOutlineDarken: 0.45,		// outline colour = the object's own colour times this
 });
 
 // load anything saved earlier

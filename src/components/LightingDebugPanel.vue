@@ -194,6 +194,7 @@ const collapsed = ref(false);
 
 // the opt-in extras, drawn by the v-for above (keys are in LightingSettings.js)
 const sunOn = st => st.sunStrength > 0;
+const anime = st => st.animeToon;
 const EXTRA_GROUPS = [
 	{ title: 'Quality', hint: '', knobs: [
 		{ key: 'sharpen', label: 'Sharpen', min: 0, max: 1.5, step: 0.01 },
@@ -207,8 +208,8 @@ const EXTRA_GROUPS = [
 	]},
 	{ title: 'Sun & shadows', hint: '(strength 0 = off)', knobs: [
 		{ key: 'sunStrength', label: 'Sun strength', min: 0, max: 6, step: 0.05 },
-		{ key: 'sunAzimuth', label: 'Sun direction', min: 0, max: 360, step: 1, dimUnless: sunOn },
-		{ key: 'sunElevation', label: 'Sun height', min: 5, max: 90, step: 1, dimUnless: sunOn },
+		{ key: 'sunAzimuth', label: 'Sun direction', min: 0, max: 360, step: 1, dimUnless: st => sunOn(st) || st.animeToon },
+		{ key: 'sunElevation', label: 'Sun height', min: 5, max: 90, step: 1, dimUnless: st => sunOn(st) || st.animeToon },
 		{ key: 'sunColor', label: 'Sun colour', type: 'color', dimUnless: sunOn },
 		{ key: 'shadowSoftness', label: 'Shadow softness', min: 0, max: 10, step: 0.1, dimUnless: sunOn },
 	]},
@@ -232,6 +233,21 @@ const EXTRA_GROUPS = [
 		{ key: 'celBands', label: 'Light bands', min: 0, max: 8, step: 1 },
 		{ key: 'inkStrength', label: 'Ink outlines', min: 0, max: 1, step: 0.01 },
 		{ key: 'inkThreshold', label: 'Ink threshold', min: 0.02, max: 0.6, step: 0.01, dimUnless: st => st.inkStrength > 0 },
+	]},
+	{ title: 'Anime shading', hint: '(Genshin-ish; light dir = sun dir/height)', knobs: [
+		{ key: 'animeToon', label: 'Anime shading', type: 'check' },
+		{ key: 'animeShadowColor', label: 'Shadow tint', type: 'color', dimUnless: anime },
+		{ key: 'animeShadowStrength', label: 'Shadow strength', min: 0, max: 1, step: 0.01, dimUnless: anime },
+		{ key: 'animeThreshold', label: 'Shadow line', min: 0, max: 1, step: 0.01, dimUnless: anime },
+		{ key: 'animeSoftness', label: 'Line softness', min: 0, max: 0.3, step: 0.005, dimUnless: anime },
+		{ key: 'animeBrightness', label: 'Brightness', min: 0.3, max: 2, step: 0.01, dimUnless: anime },
+		{ key: 'animeRim', label: 'Rim light', min: 0, max: 1.5, step: 0.01, dimUnless: anime },
+		{ key: 'animeRimWidth', label: 'Rim width', min: 0.05, max: 0.8, step: 0.01, dimUnless: anime },
+		{ key: 'animeSpec', label: 'Highlight', min: 0, max: 1, step: 0.01, dimUnless: anime },
+		{ key: 'animeSpecSize', label: 'Highlight size', min: 0.005, max: 0.3, step: 0.005, dimUnless: anime },
+		{ key: 'animeOcclusion', label: 'Keep dark areas', min: 0, max: 1, step: 0.01, dimUnless: anime },
+		{ key: 'animeOutline', label: 'Outline width', min: 0, max: 4, step: 0.05, dimUnless: anime },
+		{ key: 'animeOutlineDarken', label: 'Outline colour', min: 0, max: 1, step: 0.01, dimUnless: anime },
 	]},
 ];
 

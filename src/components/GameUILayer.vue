@@ -80,6 +80,7 @@
 		<PullDebugPanel :gameState="gameState" />
 		<NormalMapDebugPanel />
 		<LightingDebugPanel />
+		<FpsCounter />
 
 	</div>
 
@@ -90,6 +91,7 @@ import { computed, ref } from 'vue';
 // components
 import MenuIcon from './MenuIcon.vue';
 import CatsMenu from './CatsMenu.vue';
+import FpsCounter from './FpsCounter.vue';
 import GatchaMenu from './GatchaMenu.vue';
 import GatchaButton from './GatchaButton.vue';
 import GatchaPullOverlay from './GatchaPullOverlay.vue';

@@ -29,6 +29,20 @@ const snowLiftUniforms = {
 	uSnowLift: { value: 0 },
 	uSnowThreshold: { value: 0.45 },
 	uSnowMaxSat: { value: 0.25 },
+
+	// "anime" toon shading (Genshin / Honkai style), see LightingSettings.anime*. uAnime 0 = off
+	uAnime: { value: 0 },
+	uAnimeLightDir: { value: new THREE.Vector3(0.5, 0.8, 0.5).normalize() },	// world space, towards the light
+	uAnimeShadowColor: { value: new THREE.Color(0xb47e95) },
+	uAnimeShadowStrength: { value: 0.45 },
+	uAnimeThreshold: { value: 0.5 },
+	uAnimeSoftness: { value: 0.04 },
+	uAnimeBrightness: { value: 1 },
+	uAnimeRim: { value: 0.35 },
+	uAnimeRimWidth: { value: 0.3 },
+	uAnimeSpec: { value: 0.25 },
+	uAnimeSpecSize: { value: 0.04 },
+	uAnimeOcclusion: { value: 0.3 },
 };
 function patchSnowLift(mat) {
 	mat.userData.snowLiftPatched = true;
@@ -41,7 +55,19 @@ function patchSnowLift(mat) {
 				uniform float uSnowThreshold;
 				uniform float uSnowMaxSat;
 				uniform float uSnowOn;
-				uniform float uCelBands;`)
+				uniform float uCelBands;
+				uniform float uAnime;
+				uniform vec3 uAnimeLightDir;
+				uniform vec3 uAnimeShadowColor;
+				uniform float uAnimeShadowStrength;
+				uniform float uAnimeThreshold;
+				uniform float uAnimeSoftness;
+				uniform float uAnimeBrightness;
+				uniform float uAnimeRim;
+				uniform float uAnimeRimWidth;
+				uniform float uAnimeSpec;
+				uniform float uAnimeSpecSize;
+				uniform float uAnimeOcclusion;`)
 			.replace('#include <opaque_fragment>', `
 				if (uCelBands > 0.5) {
 					// cel shading: how lit this pixel is relative to its own colour, snapped into bands
@@ -49,6 +75,30 @@ function patchSnowLift(mat) {
 					float celLit = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) / celBase;
 					float celBand = max(floor(celLit * uCelBands + 0.5), 1.0) / uCelBands;
 					outgoingLight = diffuseColor.rgb * celBand;
+				}
+				if (uAnime > 0.5) {
+					// anime toon: flat albedo, one hard light/shadow step (shadows tinted, not just darker),
+					// a rim light on the edges facing away from the camera, and a small sharp highlight
+					vec3 anN = normalize(normal);
+					vec3 anV = normalize(vViewPosition);
+					vec3 anL = normalize((viewMatrix * vec4(uAnimeLightDir, 0.0)).xyz);
+					float anHalfLambert = dot(anN, anL) * 0.5 + 0.5;
+					float anLit = smoothstep(uAnimeThreshold - uAnimeSoftness, uAnimeThreshold + uAnimeSoftness, anHalfLambert);
+					// keep the scene's own darkness (inside the base's hole, under things, sun shadows):
+					// where the normal lighting was dim, force the shadow side; where it was ~black, stay dark
+					float anOrig = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)) / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+					float anDeep = 1.0;
+					if (uAnimeOcclusion > 0.0) {
+						anLit *= smoothstep(uAnimeOcclusion * 0.6, uAnimeOcclusion, anOrig);
+						anDeep = smoothstep(0.0, uAnimeOcclusion * 0.5, anOrig);
+					}
+					vec3 anShade = mix(vec3(1.0), uAnimeShadowColor, uAnimeShadowStrength);
+					vec3 anCol = diffuseColor.rgb * mix(anShade, vec3(1.0), anLit) * uAnimeBrightness;
+					float anRim = smoothstep(1.0 - uAnimeRimWidth, 1.0 - uAnimeRimWidth + 0.08, 1.0 - max(dot(anN, anV), 0.0));
+					anCol += diffuseColor.rgb * anRim * uAnimeRim * (0.35 + 0.65 * anLit);
+					float anNH = max(dot(anN, normalize(anL + anV)), 0.0);
+					anCol += vec3(step(1.0 - uAnimeSpecSize, anNH)) * uAnimeSpec * anLit;
+					outgoingLight = anCol * anDeep + totalEmissiveRadiance;
 				}
 				#include <opaque_fragment>`)
 			.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -513,6 +563,22 @@ export default class ThreeScene {
 
 		// snow lift uniforms (shared by every patched material, so this updates them all at once)
 		snowLiftUniforms.uCelBands.value = s.celBands;
+		const an = snowLiftUniforms;
+		an.uAnime.value = s.animeToon ? 1 : 0;
+		{
+			const az = THREE.MathUtils.degToRad(s.sunAzimuth), el = THREE.MathUtils.degToRad(s.sunElevation);
+			an.uAnimeLightDir.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+		}
+		an.uAnimeShadowColor.value.set(s.animeShadowColor);
+		an.uAnimeShadowStrength.value = s.animeShadowStrength;
+		an.uAnimeThreshold.value = s.animeThreshold;
+		an.uAnimeSoftness.value = s.animeSoftness;
+		an.uAnimeBrightness.value = s.animeBrightness;
+		an.uAnimeRim.value = s.animeRim;
+		an.uAnimeRimWidth.value = s.animeRimWidth;
+		an.uAnimeSpec.value = s.animeSpec;
+		an.uAnimeSpecSize.value = s.animeSpecSize;
+		an.uAnimeOcclusion.value = s.animeOcclusion;
 		snowLiftUniforms.uSnowLift.value = s.snowLift;
 		snowLiftUniforms.uSnowThreshold.value = s.snowThreshold;
 		snowLiftUniforms.uSnowMaxSat.value = s.snowMaxSaturation;
@@ -523,6 +589,7 @@ export default class ThreeScene {
 		if (!this.gltfScene) return;
 
 		this.applySunAndGlass(s);
+		this.applyAnimeOutlines(s);
 
 		// plastic globe base smoothness
 		const baseMat = this.$('#GlobeBase')?.children?.[0]?.material;
@@ -533,7 +600,7 @@ export default class ThreeScene {
 		const names = new Set();
 
 		this.gltfScene.scene.traverse(obj => {
-			if (!obj.isMesh || !obj.material) return;
+			if (!obj.isMesh || !obj.material || obj.userData.isOutline) return;
 
 			// reflection strength: scale each material's own strength (remember it the first time)
 			const mat = obj.userData.litMaterial || obj.material;
@@ -567,6 +634,98 @@ export default class ThreeScene {
 
 		// for the panel's material lists (snow lift / no AO)
 		sceneMaterials.names = [...names].sort((a, b) => a.localeCompare(b));
+	}
+
+
+	/**
+	 * Anime style outlines ("inverted hull"): every solid mesh gets a child copy that's pushed out
+	 * along its normals and drawn back faces only, in a darkened tint of the mesh's own colour/texture.
+	 * Built the first time they're needed for each year's model; hidden (no cost) when switched off.
+	 */
+	applyAnimeOutlines(s){
+
+		const want = s.animeToon && s.animeOutline > 0;
+		if (!this.animeOutlineUniforms) {
+			this.animeOutlineUniforms = {
+				uWidth: { value: 1 },
+				uDarken: { value: 0.45 },
+			};
+		}
+		this.animeOutlineUniforms.uWidth.value = s.animeOutline;
+		this.animeOutlineUniforms.uDarken.value = s.animeOutlineDarken;
+
+		if (want && this._outlinesFor !== this.gltfScene) {
+			this._outlinesFor = this.gltfScene;
+			const cache = new Map();
+			const meshes = [];
+			// the gacha capsule hides just behind the hole's black surface; a fattened copy would poke through
+			const noOutline = new Set();
+			this.$('#Capsule')?.traverse(o => noOutline.add(o));
+			this.gltfScene.scene.traverse(obj => {
+				if (noOutline.has(obj)) return;
+				if (!obj.isMesh || !obj.material || obj.userData.isOutline || Array.isArray(obj.material)) return;
+				const m = obj.userData.litMaterial || obj.material;
+				if (m.transparent || m.alphaTest > 0 || /^avatar/i.test(m.name) || m.name === 'Glass') return;
+				if (!obj.geometry?.attributes?.normal) return;
+				meshes.push(obj);
+			});
+			meshes.forEach(obj => {
+				const m = obj.userData.litMaterial || obj.material;
+				let om = cache.get(m);
+				if (!om) {
+					om = new THREE.ShaderMaterial({
+						uniforms: {
+							...this.animeOutlineUniforms,
+							map: { value: m.map || null },
+							useMap: { value: m.map ? 1 : 0 },
+							color: { value: (m.color || new THREE.Color(1, 1, 1)).clone() },
+						},
+						vertexShader: /* glsl */`
+							uniform float uWidth;
+							varying vec2 vUv;
+							void main() {
+								vUv = uv;
+								vec4 mv = modelViewMatrix * vec4(position, 1.0);
+								vec3 n = normalize(normalMatrix * normal);
+								// roughly constant thickness on screen
+								mv.xyz += n * uWidth * 0.0018 * max(-mv.z, 0.1);
+								gl_Position = projectionMatrix * mv;
+							}
+						`,
+						fragmentShader: /* glsl */`
+							uniform sampler2D map;
+							uniform float useMap;
+							uniform vec3 color;
+							uniform float uDarken;
+							varying vec2 vUv;
+							void main() {
+								vec3 c = color;
+								if (useMap > 0.5) c *= texture2D(map, vUv).rgb;
+								gl_FragColor = vec4(c * uDarken, 1.0);
+							}
+						`,
+						side: THREE.BackSide,
+					});
+					cache.set(m, om);
+				}
+				const outline = new THREE.Mesh(obj.geometry, om);
+				outline.userData.isOutline = true;
+				outline.userData.forScene = this.gltfScene;
+				outline.castShadow = false;
+				outline.receiveShadow = false;
+				outline.raycast = () => {};		// never block clicks on cats etc
+				obj.add(outline);
+				(this.animeOutlines = this.animeOutlines || []).push(outline);
+			});
+		}
+
+		// show/hide (drop any from a previous year's model)
+		this.animeOutlines = (this.animeOutlines || []).filter(o => {
+			const alive = o.parent && o.userData.forScene === this.gltfScene;
+			if (!alive) o.removeFromParent();
+			else o.visible = want;
+			return alive;
+		});
 	}
 
 
