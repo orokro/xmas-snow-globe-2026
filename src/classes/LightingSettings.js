@@ -35,19 +35,19 @@ export const TONE_MAPPING_OPTIONS = Object.freeze([
 	{ id: 5, label: 'AgX (Blender 4 default)' },
 ]);
 
-// the defaults (also what a fresh visitor gets): Greg's picks from 2026-12-20 (snow lift & AO 2026-12-21).
+// the defaults (also what a fresh visitor gets): Greg's picks from 2026-12-20 (snow lift & AO, then AgX / grade / sun / DOF etc. on 2026-12-21).
 // Before that the game used venice_sunset_1k, reflections 1, ambient 2, no tone mapping, smoothness 0.8.
 export const LIGHTING_DEFAULTS = Object.freeze({
 	hdri: 'christmas_is_here_2k.hdr',
 	envIntensity: 1.7,		// multiplies every material's reflection strength (the glass keeps its own boost on top)
 	ambient: 0.85,			// ambient light intensity
-	toneMapping: 4,			// see TONE_MAPPING_OPTIONS (4 = ACES Filmic)
-	exposure: 1.5,			// tone mapping exposure (does nothing with 'None')
-	baseSmoothness: 0.87,	// plastic globe base: 1 = mirror smooth, 0 = fully rough (roughness = 1 - this)
+	toneMapping: 5,			// see TONE_MAPPING_OPTIONS (5 = AgX, 4 = ACES Filmic)
+	exposure: 1.55,			// tone mapping exposure (does nothing with 'None')
+	baseSmoothness: 0.91,	// plastic globe base: 1 = mirror smooth, 0 = fully rough (roughness = 1 - this)
 	avatarsUnlit: true,		// draw the avatar pictures flat, with no lighting or reflections
 
 	// vignette: a darkened edge drawn over the whole view (background + globe), under the UI
-	vignetteStrength: 0.4,	// how dark the edges get (0 = off, 1 = solid colour)
+	vignetteStrength: 0.25,	// how dark the edges get (0 = off, 1 = solid colour)
 	vignetteSize: 0.55,		// where the darkening starts, from the center (0) to the corners (1)
 	vignetteSoftness: 0.45,	// how gradual the fade is
 	vignetteColor: '#000000',
@@ -73,23 +73,23 @@ export const LIGHTING_DEFAULTS = Object.freeze({
 	msaa: 0,				// anti-aliasing samples: 0 (off), 2, 4 or 8
 
 	// colour grade (applied after tone mapping; 1 / 1 / 0 / 0 = untouched)
-	gradeContrast: 1,
-	gradeSaturation: 1,
-	gradeWarmth: 0,			// - = cooler, + = warmer
+	gradeContrast: 1.6,
+	gradeSaturation: 0.99,
+	gradeWarmth: 0.18,			// - = cooler, + = warmer
 	gradeBrightness: 0,
 
 	// sun: a directional light with soft shadows (strength 0 = off: no light, no shadow maps)
-	sunStrength: 0,
+	sunStrength: 2.35,
 	sunAzimuth: 45,			// degrees around the globe
 	sunElevation: 55,		// degrees above the horizon
 	sunColor: '#fff2df',
-	shadowSoftness: 3,		// blur radius of the shadow edges
+	shadowSoftness: 7.5,		// blur radius of the shadow edges
 
 	// globe glass
-	glassReflections: 1,	// multiplies the glass's reflection strength (on top of Reflections)
+	glassReflections: 0.5,	// multiplies the glass's reflection strength (on top of Reflections)
 	glassRefraction: false,	// real see-through refraction (MeshPhysicalMaterial transmission; heavier)
-	glassThickness: 0.02,	// more = stronger lens/magnifying effect
-	glassIOR: 1.5,
+	glassThickness: 0,	// more = stronger lens/magnifying effect
+	glassIOR: 1.34,
 
 	// bloom: glow around bright things (strength 0 = off)
 	bloomStrength: 0,
@@ -97,9 +97,9 @@ export const LIGHTING_DEFAULTS = Object.freeze({
 	bloomThreshold: 0.9,	// how bright (linear) something must be to glow
 
 	// depth of field: focuses on the globe's centre (aperture 0 = off)
-	dofAperture: 0,
-	dofMaxBlur: 0.01,
-	dofFocusOffset: 0,		// + moves the focus towards the camera, - away
+	dofAperture: 0.005,
+	dofMaxBlur: 0.003,
+	dofFocusOffset: 1.15,		// + moves the focus towards the camera, - away
 
 	// cel shading, just for fun: lighting in flat bands + ink outlines (0 = off for each)
 	celBands: 0,			// number of light bands (0 = off, 2-6 looks toon-ish)
