@@ -6,17 +6,22 @@
 	the pull debug panel), or start with it on via ?fps in the URL. Works in shared builds too.
 	Shows the average FPS over the last half second, plus the slowest frame in that window.
 	Its frame counting only runs while it's visible.
+	With ?autores it also shows the current render resolution (see AutoResolution.js).
 -->
 <template>
 	<div v-if="visible" class="fpsCounter" :class="tier">
 		<strong>{{ fps }}</strong> fps
 		<span class="worst">{{ worstMs }} ms max</span>
+		<span v-if="autoRes.enabled" class="worst">res {{ Math.round(autoRes.scale * 100) }}%{{ autoRes.gaveUp ? ' (auto off)' : '' }}</span>
 	</div>
 </template>
 <script setup>
 
 // vue
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+
+// app
+import { autoResolutionState as autoRes } from '../classes/AutoResolution';
 
 const visible = ref(new URLSearchParams(window.location.search).has('fps'));
 const fps = ref(0);

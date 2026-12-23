@@ -345,7 +345,8 @@ export const levels = {
 		pullAnimation: 'pans', // 2026: rotational pans + finale (PullPanAnimator.js) instead of the old repeated zooms
 		cats: cats2026,
 		quotes: [
-			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous')
+			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous');
+			// last import 2026-12-23 (66 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
 			{
 				from: 'Seira',
 				text: 'Bakushin cover when (:3',
@@ -573,6 +574,43 @@ export const levels = {
 			{
 				from: 'andrew688k',
 				text: 'Hi there have you met this brand new vtuber Kora Aurora (0 connection to another kora btw)',
+			},
+			{
+				from: 'Koihai',
+				text: 'reli happiness 5ever',
+			},
+			{
+				from: 'Jehemoth',
+				text: 'Whoops! Bad Gacha roll. Fight 1 small dog sized mosquito or 100 regular sized mosquitos!',
+			},
+			{
+				from: 'Jehemoth',
+				text: 'I wish I could have 1 million dollars!!',
+			},
+			{
+				from: 'nothing206-i3v',
+				text: 'i only been with the community   for almost mouth and its been fun too watch your Kingdom Hearts  play through and your streams have been fun too watch and they make my day when  I\'m feeling down and this community   have made feel like home so thank you and i  hope too be here for more fun',
+			},
+			{
+				from: 'nothing206-i3v',
+				text: 'That was too close. You were almost a Jill sandwich." from Resident Evi',
+			},
+			{
+				from: 'nothing206-i3v',
+				text: '"I\'m going to be a one-man cheeseburger apocalypse." — Coach, Left 4 Dead 2',
+			},
+			{
+				from: 'orokro',
+				text: 'Moewy Crimmus! Another year, another snow globe!!',
+				force_first: true,
+			},
+			{
+				from: 'orokro',
+				text: 'Steam Key (Scrambled, Real one in Discord) 3MGMQ-QZFBG-KQYPK',
+			},
+			{
+				from: 'orokro',
+				text: 'Stay strong, Gacha\'s strongest soldier',
 			},
 		]
 	}

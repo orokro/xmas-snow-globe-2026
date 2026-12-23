@@ -5,7 +5,7 @@
 	Film-style credits: a dimmed overlay over the whole screen with the credits rolling up it.
 	Replaces the old chain of credit popups (2026-12-21) and covers every year.
 
-	- rolls up on its own; mouse wheel / touch / dragging the scrollbar takes over, and it picks
+	- rolls up on its own until the last line has gone off the top, then fades out; mouse wheel / touch / dragging the scrollbar takes over, and it picks
 	  up rolling again a few seconds after you stop
 	- closes with the × button, Esc, or a click on the dimmed area outside the credits
 	- quote contributors come from Data.js, grouped by year (newest first)
@@ -118,7 +118,7 @@ const hasAnonymous = computed(() => Object.values(levels)
 
 // auto roll
 const scroller = ref(null);
-let raf = 0, lastT = 0, pos = 0, pausedUntil = 0;
+let raf = 0, lastT = 0, pos = 0, pausedUntil = 0, closeTimer = 0;
 
 function tick(t) {
 	const el = scroller.value;
@@ -128,8 +128,13 @@ function tick(t) {
 	if (performance.now() >= pausedUntil) {
 		// pick up from wherever the player left it
 		if (Math.abs(el.scrollTop - pos) > 2) pos = el.scrollTop;
-		pos = Math.min(pos + ROLL_SPEED * dt, el.scrollHeight - el.clientHeight);
+		const end = el.scrollHeight - el.clientHeight;
+		pos = Math.min(pos + ROLL_SPEED * dt, end);
 		el.scrollTop = pos;
+
+		// rolled all the way off the top: fade out
+		if (pos >= end - 1 && !closeTimer)
+			closeTimer = setTimeout(close, 800);
 	}
 	raf = requestAnimationFrame(tick);
 }
@@ -152,6 +157,8 @@ function onKey(e) {
 }
 
 function stop() {
+	clearTimeout(closeTimer);
+	closeTimer = 0;
 	cancelAnimationFrame(raf);
 	raf = 0;
 	window.removeEventListener('keydown', onKey);
@@ -215,7 +222,7 @@ onBeforeUnmount(stop);
 	.roll {
 		width: min(600px, calc(100vw - 40px));
 		margin: 0 auto;
-		padding: 85vh 0 60vh;
+		padding: 85vh 0 100vh;	// starts below the screen, and rolls on until the last line has left the top
 		text-align: center;
 
 		h1 {

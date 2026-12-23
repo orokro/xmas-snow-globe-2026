@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 // import our custom particle system, aww yiss
 import { SnowGlobeParticleSystem } from './SnowGlobeParticleSystem.js';
 import { SharpenPass, DEFAULT_SHARPEN } from './SharpenPass.js';
+import { AutoResolution, autoResolutionState } from './AutoResolution.js';
 import { normalMapSettings } from './NormalMapSettings.js';
 import { lightingSettings, sceneMaterials, materialBaseName } from './LightingSettings.js';
 
@@ -167,7 +168,8 @@ export default class ThreeScene {
 		this.scene = new THREE.Scene();
 		this.renderer = new THREE.WebGLRenderer({ alpha: true });
 		// render at the screen's real resolution on HiDPI displays (capped at 2x for speed)
-		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+		this.fullPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+		this.renderer.setPixelRatio(this.fullPixelRatio);
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
 		this.renderer.setClearColor(0x000000, 0);
 
@@ -176,6 +178,9 @@ export default class ThreeScene {
 		const sharpenParam = parseFloat(new URLSearchParams(window.location.search).get('sharpen'));
 		this.sharpenOverride = isNaN(sharpenParam) ? null : sharpenParam;
 		this.sharpen = new SharpenPass(this.renderer, this.scene, null, this.sharpenOverride ?? lightingSettings.sharpen ?? DEFAULT_SHARPEN);
+
+		// ?autores in the URL: lower / raise the render resolution to keep the frame rate up
+		this.autoResolution = autoResolutionState.enabled ? new AutoResolution() : null;
 
 		// Cameras
 		this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -238,6 +243,7 @@ export default class ThreeScene {
 		this.buildParticleSystem();
 
 		// 4. Mark ready
+		this.autoResolution?.restart();
 		this.setSceneReady();
 	}
 
@@ -1044,8 +1050,24 @@ export default class ThreeScene {
 		requestAnimationFrame(() => this.animate());
 		if(this.particleSystem)
 			this.particleSystem.update();
+		this.updateAutoResolution();
 		this.render();
 	}
+
+
+	/**
+	 * With ?autores in the URL: applies a new render resolution when AutoResolution.js asks for one.
+	 * Runs right before a render, because resizing blanks the canvas.
+	 */
+	updateAutoResolution() {
+		if (!this.autoResolution || !this.isReady) return;
+		const scale = this.autoResolution.update(performance.now());
+		if (scale === null) return;
+		const size = this.renderer.getSize(new THREE.Vector2());
+		this.renderer.setPixelRatio(this.fullPixelRatio * scale);
+		this.sharpen.setSize(size.x, size.y);
+	}
+
 
 	setCamera(camera){
 		this.cameraToUse = camera;
