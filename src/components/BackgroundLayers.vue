@@ -13,13 +13,16 @@
 		<!-- base layer will be a gradient, we'll mix a pattern on later -->
 		<div class="gradientLayer" :style="{ background: bgConfig.gradient }"></div>
 
+		<!-- gatcha layer - random party colors during a pull. Sits under the pattern and covers the
+			 year's gradient, so the colors come out equally varied in every year -->
+		<div
+			v-if="showPartyColors"
+			class="gatchaLayer"
+			:style="{ background: partyGradient }"
+		></div>
+
 		<!-- this layer will use CSS-blending mix-modes to blend a texture over the gradient -->
 		<div class="imageLayer"></div>
-
-		<!-- gatcha layer - animated fun colors over -->
-		<div v-if="
-			gameState.doingCapsuleAnimation.value==true || gameState.doingPullCameraAnimation.value"
-			class="gatchaLayer"></div>
 
 		<!-- black fade for when we just have the present -->
 		<div
@@ -32,7 +35,7 @@
 <script setup>
 
 // vue
-import { ref, onMounted, computed } from 'vue';
+import { ref, computed, watch, onBeforeUnmount } from 'vue';
 
 // app
 import { Game } from '../classes/Game';
@@ -59,6 +62,73 @@ const shouldShowBlackFade = computed(() => {
 	const gameIsUnpacking = props.gameState.mode.value == Game.MODE.UNPACKING;
 	return gameIsLoading || gameIsUnpacking;
 });
+
+
+// --- party colors during a gatcha pull ---
+
+// how long each color stays up
+const PARTY_COLOR_MS = 250;
+
+// hues to pick from, spaced so each one reads as a different color
+// (red, orange, gold, lime, green, mint, cyan, sky, blue, purple, magenta, pink)
+const PARTY_HUES = [0, 24, 46, 75, 125, 160, 185, 208, 235, 270, 300, 332];
+
+// back-to-back colors should be at least this many degrees apart
+const MIN_HUE_STEP = 60;
+
+const showPartyColors = computed(() =>
+	props.gameState.doingCapsuleAnimation.value || props.gameState.doingPullCameraAnimation.value
+);
+
+const partyGradient = ref('');
+let partyTimer = null;
+let hueBag = [];
+let lastHue = null;
+
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+// distance between two hues around the color wheel
+const hueDistance = (a, b) => {
+	const d = Math.abs(a - b) % 360;
+	return Math.min(d, 360 - d);
+};
+
+// draw hues from a bag so every color shows up before any repeats
+function nextHue() {
+	if (hueBag.length === 0) hueBag = [...PARTY_HUES];
+
+	// (if only similar hues are left in the bag, just take one of those)
+	const farEnough = hueBag.filter(hue => lastHue === null || hueDistance(hue, lastHue) >= MIN_HUE_STEP);
+	const choices = farEnough.length ? farEnough : hueBag;
+	const hue = choices[Math.floor(Math.random() * choices.length)];
+
+	hueBag.splice(hueBag.indexOf(hue), 1);
+	lastHue = hue;
+	return hue;
+}
+
+// a two-tone gradient: the picked hue, sliding into a nearby one, at a random angle
+function nextPartyColor() {
+	const hue = nextHue() + randomBetween(-6, 6);
+	const hue2 = hue + randomBetween(20, 50) * (Math.random() < 0.5 ? -1 : 1);
+	const color = `hsl(${hue}, ${randomBetween(75, 100)}%, ${randomBetween(48, 62)}%)`;
+	const color2 = `hsl(${hue2}, ${randomBetween(75, 100)}%, ${randomBetween(36, 50)}%)`;
+	partyGradient.value = `linear-gradient(${randomBetween(0, 360)}deg, ${color} 0%, ${color2} 100%)`;
+}
+
+function stopPartyColors() {
+	clearInterval(partyTimer);
+	partyTimer = null;
+}
+
+watch(showPartyColors, (show) => {
+	stopPartyColors();
+	if (!show) return;
+	nextPartyColor();
+	partyTimer = setInterval(nextPartyColor, PARTY_COLOR_MS);
+}, { immediate: true });
+
+onBeforeUnmount(stopPartyColors);
 
 </script>
 <style lang="scss" scoped>
@@ -103,40 +173,14 @@ const shouldShowBlackFade = computed(() => {
 
 		}// .imageLayer
 
-		// the party colors layer gradient
+		// the party colors layer (its background is set from the script)
 		.gatchaLayer {
 
-			// fill parent with purple gradient
+			// fill parent
 			position: absolute;
 			inset: 0px 0px 0px 0px;
 
-			// animate background color
-			animation: gatchaColors 1s infinite;
-			animation-timing-function: linear;
-
-			// mix to brighten bg
-			mix-blend-mode: overlay;
-
 		}// .gatchaLayer
-
-		// keyframes for the gatcha layer
-		@keyframes gatchaColors {
-			0% {
-				background: linear-gradient(180deg, #FF0000 0%, #FF0000 100%);
-			}
-			25% {
-				background: linear-gradient(180deg, #9d00ff 0%, #9d00ff 100%);
-			}
-			50% {
-				background: linear-gradient(180deg, #00FF00 0%, #00FF00 100%);
-			}
-			75% {
-				background: linear-gradient(180deg, #0000FF 0%, #0000FF 100%);
-			}
-			100% {
-				background: linear-gradient(180deg, #2a9717 0%, #2a9717 100%);
-			}
-		}// @keyframes gatchaColors
 
 		// black fade for when we just have the present
 		.blackFade {
