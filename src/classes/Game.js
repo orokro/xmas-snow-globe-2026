@@ -331,8 +331,14 @@ export class Game {
 		];
 		this.catRaycaster.setFilter(filter);
 
+		// cats can't be clicked through solid things, except the ones this year lets clicks through
+		this.catRaycaster.setOcclusion(this.currentLevelData.value.clickThrough);
+
 		this.catRaycaster.onHit((hit) => {
 			if (this.mode.value !== Game.MODE.PLAYING) return;
+
+			// during a pull the screen shows another camera, so a click there isn't aimed at a cat
+			if (this.doingPull.value) return;
 
 			let catObjectName = hit.object.userData.name;
 			while (!catObjectName) {

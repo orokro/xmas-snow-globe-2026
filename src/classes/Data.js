@@ -66,8 +66,19 @@ const cats2026 = [
 	{ name: 'Front Table Cat', icon: '2026/16_front_table.png', object: 'FrontTableKitteh' },
 	{ name: 'Milk Crate Cat', icon: '2026/17_milk_crate.png', object: 'MilkCrateKitteh' },
 	{ name: 'Rear Window Cat', icon: '2026/18_rear_window.png', object: 'RearWindowKitteh2' },
+	// 12-23 model (new_2026_e): 3 more (display names are placeholders from the Blender names; icons from 2026/new/)
+	{ name: 'Aurelinaut Kitty', icon: '2026/19_aurelinaut.png', object: 'AurelinautKitteh' },
+	{ name: 'Aurelinaut Lap Kitty', icon: '2026/20_aurelinaut_lap.png', object: 'AurelinautLapKitteh' },
+	{ name: 'Mohawk Kitty', icon: '2026/21_mohawk.png', object: 'MohawkKitteh' },
 ];
 
+/*
+	clickThrough: things in that year's model that don't block clicks on the cats behind them.
+	Everything else solid does. Each entry is either
+		'#ObjectName'		the object with that name in Blender (and everything parented to it)
+		'material:Name'		only the parts that use that material
+	The snow, hidden objects and the empty parts of the standees never block, so they don't need listing.
+*/
 export const levels = {
 	'2024': {
 		year: '2024',
@@ -81,6 +92,7 @@ export const levels = {
 		},
 		pullCount: 2,
 		cats: cats2024,
+		clickThrough: ['#GlobeGlass', '#WindShield'],
 		quotes: [
 			{
 				from: 'Orokro',
@@ -238,6 +250,8 @@ export const levels = {
 		},
 		pullCount: 10,
 		cats: cats2025, // Same cats, but they need to exist in the new GLB!
+		// the beam shares an object with the floating food, so only its material is let through
+		clickThrough: ['#GlobeGlass', '#WindShield', 'material:TractorBeam'],
 		quotes: [
 			// ... ADD YOUR NEW 2025 QUOTES HERE ...
 			{
@@ -344,6 +358,7 @@ export const levels = {
 		pullCount: 10, // unused in 2026 (pullAnimation 'pans' plans its own timing), kept for reference
 		pullAnimation: 'pans', // 2026: rotational pans + finale (PullPanAnimator.js) instead of the old repeated zooms
 		cats: cats2026,
+		clickThrough: ['#GlobeGlass', '#attic_vent'],
 		quotes: [
 			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous');
 			// last import 2026-12-23 (66 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
