@@ -279,6 +279,7 @@ export class Game {
 
 			const giftBox = this.scene.$('#GiftBox');
 			if (giftBox) giftBox.visible = false;
+			this.scene.updateShadows();
 
 			if (this.scene.particleSystem) {
 				this.scene.particleSystem.stirUpParticles(0.5);
@@ -292,11 +293,13 @@ export class Game {
 			const giftBox = this.scene.$('#GiftBox');
 			if (giftBox) {
 				giftBox.visible = true;
+				this.scene.updateShadows();
 				// Pass BGMPlayer to Unboxing
 				this.presentUnboxing = new PresentUnboxing(giftBox.children, this.scene, this.bgmPlayer, () => {
 					this.mode.value = Game.MODE.PLAYING;
 					this.scene.particleSystem.stirUpParticles(.2);
 					giftBox.visible = false;
+					this.scene.updateShadows();
 					this.playSound(this.heySound);
 					this.modalManager.showModal('Find some hidden kitties!', 'Hey You!');
 				});

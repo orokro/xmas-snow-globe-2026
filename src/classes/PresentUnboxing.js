@@ -78,6 +78,7 @@ class PresentUnboxing {
 						obj.morphTargetInfluences[morphTargetIndex] = progress;
 					}
 				});
+				this.threeScene.updateShadows();
 				if (progress < 1) {
 					requestAnimationFrame(animate);
 				} else if (index + 1 < step.key.length) {
@@ -110,6 +111,7 @@ class PresentUnboxing {
 						}
 					});
 				});
+				this.threeScene.updateShadows();
 				if (progress < 1) {
 					requestAnimationFrame(animate);
 				} else {

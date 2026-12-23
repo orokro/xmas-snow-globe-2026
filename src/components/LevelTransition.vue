@@ -11,7 +11,16 @@
 
 			<div class="content">
 
-				<div class="snowflake">❄</div>
+				<!-- drawn around 0,0 so it spins on its exact center (a ❄ glyph sits off-center in its text box) -->
+				<svg class="snowflake" viewBox="-50 -50 100 100" aria-hidden="true">
+					<g
+						v-for="arm in 6"
+						:key="arm"
+						:transform="`rotate(${arm * 60})`"
+					>
+						<path d="M0 0V-45M-11 -41L0 -30L11 -41M-13 -27L0 -14L13 -27" />
+					</g>
+				</svg>
 
 				<div class="loadingText">
 					Traveling to {{ targetYear }}...
@@ -131,10 +140,18 @@ const themeStyle = computed(() => {
 		}
 
 		.snowflake {
-			font-size: 80px;
-			margin-bottom: 20px;
+			display: block;
+			width: 80px;
+			height: 80px;
+			margin: 0 auto 30px;
+			fill: none;
+			stroke: currentColor;
+			stroke-width: 5;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			transform-origin: 50% 50%;
 			animation: spin 3s linear infinite;
-			text-shadow: 0 0 10px rgba(255,255,255,0.5);
+			filter: drop-shadow(0 0 5px rgba(255,255,255,0.5));
 		}
 
 		.loadingText {

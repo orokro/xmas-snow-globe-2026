@@ -90,6 +90,7 @@ class CapsuleAnimator {
 			this.setMorpthTargetValue('Unfold_BY', 0.6);
 			this.setMorpthTargetValue('Unfold_BZ', 0.7);
 			this.setMorpthTargetValue('Center_Paper', 1.35);
+			this.threeScene.updateShadows();
 
 			this.onComplete();
 			this.clock.stop();
@@ -100,6 +101,9 @@ class CapsuleAnimator {
 		this.animations.forEach(anim => {
 			this.applyAnimation(anim, elapsedTime);
 		});
+
+		// the capsule's solid half & paper cast shadows
+		this.threeScene.updateShadows();
 
 		requestAnimationFrame(this.animate.bind(this));
 	}
@@ -183,6 +187,7 @@ class CapsuleAnimator {
 				}
 			});
 		});
+		this.threeScene.updateShadows();
 
 	}
 

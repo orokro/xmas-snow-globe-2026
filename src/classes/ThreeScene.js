@@ -173,6 +173,10 @@ export default class ThreeScene {
 		this.renderer.setSize(window.innerWidth, window.innerHeight);
 		this.renderer.setClearColor(0x000000, 0);
 
+		// the shadow map is only redrawn when something asks for it, see updateShadows()
+		this.renderer.shadowMap.autoUpdate = false;
+		this.renderer.domElement.addEventListener('webglcontextrestored', () => this.updateShadows());
+
 		// post FX chain (SharpenPass.js): tone mapping, sharpen & the opt-in extras.
 		// ?sharpen=N in the URL overrides the panel's sharpen amount
 		const sharpenParam = parseFloat(new URLSearchParams(window.location.search).get('sharpen'));
@@ -800,6 +804,9 @@ export default class ThreeScene {
 			});
 		}
 
+		// runs for every newly loaded year and every settings change
+		this.updateShadows();
+
 		// --- glass ---
 		if (!glass) return;
 		if (!glass.userData.standardGlass)
@@ -841,6 +848,19 @@ export default class ThreeScene {
 			gm.userData.baseEnvIntensity = gm.envMapIntensity ?? 1;
 		gm.envMapIntensity = gm.userData.baseEnvIntensity * s.envIntensity * s.glassReflections;
 		gm.userData.skipEnvKnob = true;
+	}
+
+
+	/**
+	 * Redraws the sun's shadow map on the next render, after which it's kept until this is called again.
+	 *
+	 * The scene is mostly still, and the post FX chain renders it several times per frame, so redrawing
+	 * the shadows every time was a lot of wasted draw calls. Call this whenever something solid moves,
+	 * changes shape, appears or hides (every frame while it's animating), or its shadow won't follow.
+	 * The snow and glass don't cast shadows, and moving the camera doesn't affect them.
+	 */
+	updateShadows(){
+		this.renderer.shadowMap.needsUpdate = true;
 	}
 
 
