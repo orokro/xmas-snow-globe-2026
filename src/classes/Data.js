@@ -361,7 +361,7 @@ export const levels = {
 		clickThrough: ['#GlobeGlass', '#attic_vent'],
 		quotes: [
 			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous');
-			// last import 2026-12-23 (66 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
+			// last import 2026-12-24 from 'Form Responses 2.csv' (72 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
 			{
 				from: 'Seira',
 				text: 'Bakushin cover when (:3',
@@ -626,6 +626,30 @@ export const levels = {
 			{
 				from: 'orokro',
 				text: 'Stay strong, Gacha\'s strongest soldier',
+			},
+			{
+				from: 'Eduji',
+				text: 'Aw beans',
+			},
+			{
+				from: 'Eduji',
+				text: '*Reli-mobile noises*',
+			},
+			{
+				from: 'Eduji',
+				text: 'Aristotle Constantinople',
+			},
+			{
+				from: 'Araziel',
+				text: 'For you to keep reaching and shining on the best stages!',
+			},
+			{
+				from: 'Araziel',
+				text: 'For Ant Queen to catch and play with you~',
+			},
+			{
+				from: 'Araziel',
+				text: 'For you to keep being the cutest greatest alien idol 💜 gs',
 			},
 		]
 	}
