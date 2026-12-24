@@ -361,7 +361,7 @@ export const levels = {
 		clickThrough: ['#GlobeGlass', '#attic_vent'],
 		quotes: [
 			// 2026 quotes from the community form (one note per form answer, blank names shown as 'anonymous');
-			// last import 2026-12-24 from 'Form Responses 2.csv' (72 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
+			// last import 2026-12-24 from 'Form Responses 3.csv' (76 notes). orokro's "Moewy Crimmus" note is always the first pull (force_first)
 			{
 				from: 'Seira',
 				text: 'Bakushin cover when (:3',
@@ -650,6 +650,22 @@ export const levels = {
 			{
 				from: 'Araziel',
 				text: 'For you to keep being the cutest greatest alien idol 💜 gs',
+			},
+			{
+				from: 'Melody',
+				text: 'It\'s been wonderful meeting you and the aurelinauts! I wish for more V-Moe concerts in 2027!',
+			},
+			{
+				from: 'Axel MF Crank',
+				text: 'For crimmis i wish really bad for auwelia to have a sucessful year with all her endeavors and make a santas bag full of MONEY',
+			},
+			{
+				from: 'Axel MF Crank',
+				text: 'i love u',
+			},
+			{
+				from: 'Axel MF Crank',
+				text: 'im also in ur walls and will get you',
 			},
 		]
 	}
